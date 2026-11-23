@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react';
+import { useState, type ComponentProps, type ComponentType } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
 import { Plus } from '@openedx/paragon/icons';
@@ -9,6 +9,7 @@ import { AssignRoleWizard, useAssignableRoleGroups } from '@src/authz-module/rol
 interface AddRoleButtonProps {
   presetUsername?: string;
   iconBefore?: ComponentType;
+  variant?: ComponentProps<typeof Button>['variant'];
 }
 
 /**
@@ -19,7 +20,7 @@ interface AddRoleButtonProps {
  * The wizard is mounted only while open, never hidden: each opening gets its own state
  * and its own request state
  */
-const AddRoleButton = ({ presetUsername, iconBefore = Plus }: AddRoleButtonProps) => {
+const AddRoleButton = ({ presetUsername, iconBefore = Plus, variant = 'primary' }: AddRoleButtonProps) => {
   const intl = useIntl();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
@@ -37,6 +38,7 @@ const AddRoleButton = ({ presetUsername, iconBefore = Plus }: AddRoleButtonProps
         size="sm"
         iconBefore={iconBefore}
         onClick={() => setIsWizardOpen(true)}
+        variant={variant}
       >
         {intl.formatMessage(baseMessages['authz.management.assign.role.title'])}
       </Button>
