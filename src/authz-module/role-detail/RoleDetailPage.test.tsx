@@ -306,16 +306,34 @@ describe('RoleDetailPage', () => {
       expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage, selected: true })).toBeInTheDocument();
     });
 
-    it('opens Members for #comparison on a custom role, which has no Comparison tab', () => {
+    it('opens Comparison for #comparison on a custom role', () => {
       renderRoleDetail('custom-role-123', '#comparison');
-      expect(screen.queryByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage })).not.toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.members'].defaultMessage, selected: true })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage, selected: true })).toBeInTheDocument();
     });
 
     it('opens Members for an unknown hash', () => {
       renderRoleDetail('custom-role-123', '#unknown');
       expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.members'].defaultMessage, selected: true })).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ['custom', 'user_defined' as const],
+    ['built-in', 'static' as const],
+  ])('renders the Comparison tab for %s roles', (_kind, definitionKind) => {
+    mockCatalogWithRoles({ ...mockRole, definitionKind });
+    renderRoleDetail();
+    expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage })).toBeInTheDocument();
+  });
+
+  it('shows the roles and permissions matrix of the role scope type in the Comparison tab', async () => {
+    const user = userEvent.setup();
+    mockCatalogWithRoles({ ...mockRole, scopeTypes: ['lib'] });
+    renderRoleDetail();
+    await user.click(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage }));
+    expect(await screen.findByRole('columnheader', { name: 'Library Roles' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Courses' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Libraries' })).not.toBeInTheDocument();
   });
 
   it('renders Permissions tab that can be navigated to', async () => {
