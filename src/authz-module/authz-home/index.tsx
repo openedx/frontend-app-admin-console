@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useIntl } from '@openedx/frontend-base';
+import { useMemo, useState } from 'react';
+import { getAuthenticatedUser, useIntl } from '@openedx/frontend-base';
 import { Tab, Tabs } from '@openedx/paragon';
 import { PersonAdd } from '@openedx/paragon/icons';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -28,6 +28,10 @@ const AuthzHome = () => {
   */
   const presetScope = searchParams.get('scope')?.replace(/\s/g, '+') || undefined;
 
+  const showCreateCustomRole = useMemo(() => {
+    return getAuthenticatedUser()?.administrator ? activeTab === 'permissionsRoles' : false;
+  }, [activeTab]);
+
   const pageTitle = intl.formatMessage(messages['authz.manage.page.title']);
 
   const {
@@ -55,8 +59,8 @@ const AuthzHome = () => {
     <AuthZLayout
       pageTitle={pageTitle}
       actions={[
-        <AddRoleButton key="add-role-button" iconBefore={PersonAdd} variant={activeTab === 'permissionsRoles' ? 'outline-primary' : 'primary'} />,
-        ...(activeTab === 'permissionsRoles' ? [<CreateCustomRole key="create-custom-role" />] : []),
+        <AddRoleButton key="add-role-button" iconBefore={PersonAdd} variant={showCreateCustomRole ? 'outline-primary' : 'primary'} />,
+        ...(showCreateCustomRole ? [<CreateCustomRole key="create-custom-role" />] : []),
       ]}
     >
       <Tabs
