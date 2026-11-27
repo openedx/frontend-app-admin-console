@@ -23,7 +23,7 @@ interface NameAndResourceStepProps {
   // The server rejected the name as taken, and it hasn't been changed since.
   isNameTaken: boolean;
   // Grows each time a blocked Next is pressed, to move focus to the first missing answer.
-  focusRequest?: number;
+  focusRequest: number;
   // Why the name check kept the wizard on this step, shown as an alert; `null` when there is nothing to fix.
   nameCheckError: NameCheckError | null;
 }
@@ -39,8 +39,7 @@ const ARROW_KEY_OFFSETS: Record<string, number> = {
  * so the resource type field is swapped for the role picker instead of shown beside it.
  */
 const NameAndResourceStep = ({
-  draft, onChange, scopeCatalogs, isLoading = false, isError = false, showErrors = false, isNameTaken = false,
-  focusRequest = 0, nameCheckError,
+  draft, onChange, scopeCatalogs, isLoading, isError, showErrors, isNameTaken, focusRequest, nameCheckError,
 }: NameAndResourceStepProps) => {
   const { formatMessage } = useIntl();
   const idPrefix = useId();
