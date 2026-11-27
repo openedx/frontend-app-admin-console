@@ -221,6 +221,7 @@ describe('CreateCustomRole', () => {
       await typeNameAndNext(user);
       expect(await screen.findByRole('alert')).toHaveTextContent(text);
       expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveClass('is-invalid');
+      expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveFocus();
       expectNextBlocked();
       expect(getNextButton()).toHaveAccessibleDescription('Change the role name to continue.');
       await user.click(getNextButton());
@@ -233,7 +234,7 @@ describe('CreateCustomRole', () => {
       const user = await openWizard();
       await typeNameAndNext(user);
       expect(await screen.findByRole('alert')).toHaveTextContent('The role name could not be checked. Please try again.');
-      expect(screen.getByRole('textbox', { name: 'Role name' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveFocus();
       // A failed check says nothing about the name, so Next stays available to retry.
       expectNextAllowed();
     });

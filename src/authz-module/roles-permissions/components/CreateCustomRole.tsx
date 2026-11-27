@@ -119,10 +119,12 @@ export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps)
       const result = await validateRoleName(effectiveDraft.name);
       if (!result.available) {
         setNameCheckError(result.reason === 'invalid' ? 'invalid' : 'taken');
+        setFocusRequest((count) => count + 1);
         return;
       }
     } catch {
       setNameCheckError('failed');
+      setFocusRequest((count) => count + 1);
       return;
     }
     setNameCheckError(null);

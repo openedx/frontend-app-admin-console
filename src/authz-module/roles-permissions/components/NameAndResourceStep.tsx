@@ -23,7 +23,7 @@ interface NameAndResourceStepProps {
   // Grows each time a blocked Next is pressed, to move focus to the first missing answer.
   focusRequest?: number;
   // Why the name check kept the wizard on this step, shown as an alert; `null` when there is nothing to fix.
-  nameCheckError?: NameCheckError | null;
+  nameCheckError: NameCheckError | null;
 }
 
 const START_FROM_OPTIONS = [START_FROM.SCRATCH, START_FROM.CLONE];
@@ -37,8 +37,7 @@ const ARROW_KEY_OFFSETS: Record<string, number> = {
  * so the resource type field is swapped for the role picker instead of shown beside it.
  */
 const NameAndResourceStep = ({
-  draft, onChange, scopeCatalogs, isLoading = false, isError = false, showErrors = false, focusRequest = 0,
-  nameCheckError = null,
+  draft, onChange, scopeCatalogs, isLoading = false, isError = false, showErrors = false, focusRequest = 0, nameCheckError,
 }: NameAndResourceStepProps) => {
   const { formatMessage } = useIntl();
   const idPrefix = useId();
@@ -67,10 +66,10 @@ const NameAndResourceStep = ({
   const showNameError = isNameMissing && (isNameTouched || showErrors);
   const showSourceRoleError = showErrors && draft.startFrom === START_FROM.CLONE && !selectedSourceRole;
 
-  // A blocked Next moves focus to the first answer it needs, where the error is read out.
+  // A blocked Next, or a name the check rejected, moves focus to the first answer to fix, where the error is read out.
   useEffect(() => {
     if (focusRequest === 0) return;
-    document.getElementById(isNameMissing ? nameInputId : sourceRoleToggleId)?.focus();
+    document.getElementById(isNameMissing || nameCheckError ? nameInputId : sourceRoleToggleId)?.focus();
     // Only a new press should move focus, not later edits of the answers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest]);
@@ -106,12 +105,12 @@ const NameAndResourceStep = ({
           required
         />
         {showNameError && (
-          <Form.Control.Feedback type="invalid" hasIcon={false}>
+          <Form.Control.Feedback type="invalid">
             {formatMessage(messages['authz.roles.create.wizard.name.error'])}
           </Form.Control.Feedback>
         )}
         {!showNameError && nameCheckError && (
-          <Form.Control.Feedback type="invalid" hasIcon={false} role="alert">
+          <Form.Control.Feedback type="invalid" role="alert">
             {formatMessage(messages[`authz.roles.create.wizard.name.alert.${nameCheckError}`])}
           </Form.Control.Feedback>
         )}

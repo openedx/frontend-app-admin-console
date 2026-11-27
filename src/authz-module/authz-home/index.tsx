@@ -8,9 +8,8 @@ import AddRoleButton from '@src/authz-module/components/AddRoleButton';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { CustomErrors } from '@src/constants';
 import LoadingPage from '@src/components/LoadingPage';
-import { RolesPermissionsTable } from '@src/authz-module/roles-permissions';
+import { RolesPermissionsTable, CreateCustomRole } from '@src/authz-module/roles-permissions';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
-import CreateCustomRole from '@src/authz-module/roles-permissions/components/CreateCustomRole';
 
 import messages from './messages';
 
@@ -29,7 +28,7 @@ const AuthzHome = () => {
   const presetScope = searchParams.get('scope')?.replace(/\s/g, '+') || undefined;
 
   const showCreateCustomRole = useMemo(() => {
-    return getAuthenticatedUser()?.administrator ? activeTab === 'permissionsRoles' : false;
+    return (getAuthenticatedUser()?.administrator || getAuthenticatedUser()?.superuser) ? activeTab === 'permissionsRoles' : false;
   }, [activeTab]);
 
   const pageTitle = intl.formatMessage(messages['authz.manage.page.title']);
