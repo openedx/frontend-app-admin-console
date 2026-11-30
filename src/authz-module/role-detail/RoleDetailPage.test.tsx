@@ -8,7 +8,13 @@ import baseMessages from '@src/authz-module/messages';
 import { renderWithAllProviders } from '@src/testUtils';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import AuthZModule from '@src/authz-module';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 import messages from './messages';
+
+jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
+  useCanManageRoles: jest.fn(),
+}));
+const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
@@ -100,6 +106,7 @@ const renderRoleDetail = (roleId = 'custom-role-123', hash = '') => {
 
 describe('RoleDetailPage', () => {
   beforeEach(() => {
+    mockUseCanManageRoles.mockReturnValue(true);
     mockCatalogWithRoles(mockRole);
     mockUseRoleAssignments.mockReturnValue(mockAssignments);
   });
@@ -241,6 +248,24 @@ describe('RoleDetailPage', () => {
     mockCatalogWithRoles({ ...mockRole, definitionKind: 'static' });
     renderRoleDetail();
     expect(screen.queryByText(/Any permission changes will apply/)).not.toBeInTheDocument();
+  });
+
+  describe('for a user who cannot manage roles', () => {
+    beforeEach(() => {
+      mockUseCanManageRoles.mockReturnValue(false);
+    });
+
+    it('hides the more actions menu of a custom role', () => {
+      renderRoleDetail();
+      expect(screen.queryByRole('button', { name: messages['authz.custom.role.more.name.alt'].defaultMessage })).not.toBeInTheDocument();
+    });
+
+    it('hides the Duplicate and assign members buttons of a built-in role', () => {
+      mockCatalogWithRoles({ ...mockRole, definitionKind: 'static' });
+      renderRoleDetail();
+      expect(screen.queryByRole('button', { name: /Duplicate/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: baseMessages['authz.management.assign.role.title'].defaultMessage })).not.toBeInTheDocument();
+    });
   });
 
   it('does not render DuplicateRoleButton for custom roles', () => {

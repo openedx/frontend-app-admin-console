@@ -15,7 +15,13 @@ import {
   useAssignTeamMembersRole, useOrgs, useScopes, useValidateUsers,
 } from '@src/authz-module/data/hooks';
 import useScopePermissions from '@src/authz-module/role-assignation-wizard/hooks/useScopePermissions';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 import RolesPermissionsTable from './RolesPermissionsTable';
+
+jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
+  useCanManageRoles: jest.fn(),
+}));
+const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 
 const mockNavigate = jest.fn();
 
@@ -181,6 +187,7 @@ describe('RolesPermissionsTable', () => {
     jest.clearAllMocks();
     jest.useFakeTimers();
     user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    mockUseCanManageRoles.mockReturnValue(true);
     mockViewPermissions();
     mockRolesPage();
     mockRoleAssignment();
@@ -232,6 +239,15 @@ describe('RolesPermissionsTable', () => {
       const courseAdmin = within(getRow('Course Admin'));
       expect(courseAdmin.queryByText('Custom Role')).not.toBeInTheDocument();
       expect(courseAdmin.getByRole('button', { name: 'View Course Admin' })).toBeInTheDocument();
+    });
+
+    it('gives custom roles the view action for users who cannot manage roles', () => {
+      mockUseCanManageRoles.mockReturnValue(false);
+      renderTable();
+      const reviewer = within(getRow('Library reviewer'));
+      expect(reviewer.getByText('Custom Role')).toBeInTheDocument();
+      expect(reviewer.queryByRole('button', { name: 'Edit Library reviewer' })).not.toBeInTheDocument();
+      expect(reviewer.getByRole('button', { name: 'View Library reviewer' })).toBeInTheDocument();
     });
 
     it('names the role in each row\'s more-actions toggle and in the menu it opens', async () => {

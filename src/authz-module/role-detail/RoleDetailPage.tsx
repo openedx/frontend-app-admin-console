@@ -18,6 +18,7 @@ import { CustomErrors } from '@src/constants';
 import messages from './messages';
 import AddRoleButton from '../components/AddRoleButton';
 import DuplicateRoleButton from '../components/DuplicateRoleButton';
+import { useCanManageRoles } from '../hooks/useCanManageRoles';
 import RoleMembersTable from './members/RoleMembersTable';
 
 // Tab keys, also used as the URL hash that opens each tab (e.g. `#comparison`).
@@ -43,6 +44,7 @@ const RoleDetailPage = () => {
   const { roleId = '' } = useParams();
   const { hash } = useLocation();
   const { getRole, isLoading, isError } = useAuthzCatalog();
+  const canManageRoles = useCanManageRoles();
 
   const role = getRole(roleId);
 
@@ -103,7 +105,7 @@ const RoleDetailPage = () => {
       navLinks={navLinks}
       activeLabel={displayName}
       pageTitle={displayName}
-      titleAction={isCustom && (
+      titleAction={isCustom && canManageRoles && (
         <Stack direction="horizontal">
           <Dropdown>
             <Dropdown.Toggle
@@ -126,11 +128,13 @@ const RoleDetailPage = () => {
         </Stack>
       )}
       actions={[
+        canManageRoles && (
         // Adding 2 actions as a stack since we don't want to have a divider between them
-        <Stack direction="horizontal" gap={2} key="role-actions">
-          {!isCustom && <DuplicateRoleButton />}
-          <AddRoleButton key="add-role-button" iconBefore={PersonAdd} />
-        </Stack>
+          <Stack direction="horizontal" gap={2} key="role-actions">
+            {!isCustom && <DuplicateRoleButton />}
+            <AddRoleButton key="add-role-button" iconBefore={PersonAdd} />
+          </Stack>
+        )
       ]}
     >
       {isCustom && (

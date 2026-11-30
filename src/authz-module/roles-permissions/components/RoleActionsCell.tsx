@@ -10,9 +10,12 @@ import messages from '@src/authz-module/roles-permissions/messages';
 import { useRoleAssignment } from '@src/authz-module/roles-permissions/RoleAssignmentContext';
 import type { RoleCellProps } from '@src/authz-module/roles-permissions/types';
 import { buildRoleDetailPath } from '@src/authz-module/constants';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 
 /**
- * Built-in roles can only be viewed; custom roles can be edited. Every role has the overflow menu.
+ * Built-in roles can only be viewed; custom roles can be edited by users who can manage roles,
+ * and are only viewed by the rest. Duplicate is disabled for users who cannot manage roles.
+ * Every role has the overflow menu.
  * "Assign role" opens the wizard with the row's role preselected, and is hidden when the user
  * cannot assign that role.
  * Each label names the role, since react-bootstrap names the menu after its toggle and a screen
@@ -25,7 +28,9 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
   const { canAssignRole, assignRole } = useRoleAssignment();
-  const isCustom = isCustomRole(row.original);
+  const canManageRoles = useCanManageRoles();
+  // The button still opens the role, so users who cannot edit it get the view action instead.
+  const isEditable = isCustomRole(row.original) && canManageRoles;
   const labelValues = { role: row.original.displayName };
 
   const handleViewEditRole = () => {
@@ -36,12 +41,12 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
     <Stack direction="horizontal" gap={2} className="justify-content-center">
       <IconButton
         onClick={handleViewEditRole}
-        src={isCustom ? Edit : Visibility}
+        src={isEditable ? Edit : Visibility}
         iconAs={Icon}
         variant="primary"
         className="roles-table-action-button"
         size="sm"
-        alt={formatMessage(messages[isCustom ? 'authz.roles.table.action.edit.alt' : 'authz.roles.table.action.view.alt'], labelValues)}
+        alt={formatMessage(messages[isEditable ? 'authz.roles.table.action.edit.alt' : 'authz.roles.table.action.view.alt'], labelValues)}
       />
       <Dropdown drop="right">
         <Dropdown.Toggle
