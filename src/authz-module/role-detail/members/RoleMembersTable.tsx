@@ -15,8 +15,9 @@ import { useToastManager } from '@src/components/ToastManager/ToastManagerContex
 import { useQuerySettings } from '@src/authz-module/hooks/useQuerySettings';
 import { EmailCell, NameCell } from '@src/authz-module/team-members/components/TeamMemberCells';
 import { ScopeSummaryCell } from '@src/authz-module/components/TableCells';
-import { getCellHeader } from '@src/authz-module/utils';
-import type { RoleAssignment } from '@src/types';
+import { getCellHeader, getScopeManageActionPermission } from '@src/authz-module/utils';
+import { useValidateUserPermissionsNonSuspense } from '@src/data/hooks';
+import type { RoleAssignment, RoleAssignmentWithPermissions } from '@src/types';
 import MemberActionCell from './MemberActionCell';
 
 interface RoleMembersTableProps {
@@ -56,6 +57,21 @@ const RoleMembersTable = ({ scopeTypes, onDelete }: RoleMembersTableProps) => {
       showErrorToast(error, refetch);
     }
   }, [error, showErrorToast, refetch]);
+
+  // Removing an assignment needs the manage team permission of its scope type
+  // (courses.manage_course_team or content_libraries.manage_library_team), checked per scope
+  // Until the check answers, delete stays disabled.
+  const deletePermissions = useMemo(() => {
+    const uniqueScopes = [...new Set(assignments.map(({ scope }) => scope))];
+    return uniqueScopes.map((scope) => getScopeManageActionPermission(scope));
+  }, [assignments]);
+  const { data: permissionsToManageScope } = useValidateUserPermissionsNonSuspense(deletePermissions);
+  const rowsWithPermissions: RoleAssignmentWithPermissions[] = useMemo(() => assignments.map((assignment) => ({
+    ...assignment,
+    canManageScope: !!permissionsToManageScope?.some(
+      (permission) => permission.scope === assignment.scope && permission.allowed,
+    ),
+  })), [assignments, permissionsToManageScope]);
 
   const pageCount = Math.ceil(count / TABLE_DEFAULT_PAGE_SIZE);
 
@@ -118,7 +134,7 @@ const RoleMembersTable = ({ scopeTypes, onDelete }: RoleMembersTableProps) => {
     <DataTable
       additionalColumns={additionalColumns}
       columns={columns}
-      data={assignments}
+      data={rowsWithPermissions}
       fetchData={fetchData}
       initialState={{ pageSize: TABLE_DEFAULT_PAGE_SIZE }}
       isFilterable

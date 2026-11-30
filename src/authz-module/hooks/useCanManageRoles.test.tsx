@@ -4,7 +4,9 @@ import { SiteContext } from '@openedx/frontend-base';
 import { authenticatedUser, mockAppContext } from '@src/testUtils';
 import { useCanManageRoles } from './useCanManageRoles';
 
-const renderWithUser = (user: typeof authenticatedUser | null) => renderHook(() => useCanManageRoles(), {
+type TestUser = typeof authenticatedUser & { superuser?: boolean };
+
+const renderWithUser = (user: TestUser | null) => renderHook(() => useCanManageRoles(), {
   wrapper: ({ children }: { children: ReactNode }) => (
     <SiteContext.Provider value={{ ...mockAppContext, authenticatedUser: user }}>{children}</SiteContext.Provider>
   ),
@@ -15,8 +17,12 @@ describe('useCanManageRoles', () => {
     expect(renderWithUser({ ...authenticatedUser, administrator: true }).result.current).toBe(true);
   });
 
-  it('rejects users who are not staff', () => {
-    expect(renderWithUser({ ...authenticatedUser, administrator: false }).result.current).toBe(false);
+  it('allows superusers who are not staff', () => {
+    expect(renderWithUser({ ...authenticatedUser, administrator: false, superuser: true }).result.current).toBe(true);
+  });
+
+  it('rejects users who are neither staff nor superusers', () => {
+    expect(renderWithUser({ ...authenticatedUser, administrator: false, superuser: false }).result.current).toBe(false);
   });
 
   it('rejects when there is no authenticated user', () => {

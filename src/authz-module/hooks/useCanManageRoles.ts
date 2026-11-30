@@ -9,5 +9,5 @@ import { SiteContext } from '@openedx/frontend-base';
  */
 export const useCanManageRoles = (): boolean => {
   const { authenticatedUser } = useContext(SiteContext);
-  return authenticatedUser?.administrator === true;
+  return authenticatedUser?.administrator === true || authenticatedUser?.superuser === true;
 };

@@ -128,13 +128,11 @@ const RoleDetailPage = () => {
         </Stack>
       )}
       actions={[
-        canManageRoles && (
         // Adding 2 actions as a stack since we don't want to have a divider between them
-          <Stack direction="horizontal" gap={2} key="role-actions">
-            {!isCustom && <DuplicateRoleButton />}
-            <AddRoleButton key="add-role-button" iconBefore={PersonAdd} />
-          </Stack>
-        )
+        <Stack direction="horizontal" gap={2} key="role-actions">
+          {canManageRoles && !isCustom && <DuplicateRoleButton />}
+          <AddRoleButton key="add-role-button" iconBefore={PersonAdd} />
+        </Stack>
       ]}
     >
       {isCustom && (

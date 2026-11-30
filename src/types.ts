@@ -72,6 +72,10 @@ export interface RoleAssignment extends TeamMemberAssignment {
   orgDisplayName: string;
 }
 
+export type RoleAssignmentWithPermissions = RoleAssignment & {
+  canManageScope?: boolean;
+};
+
 /**
  * A team member as returned by the user-grouped assignments endpoint: one entry per
  * user, carrying the first few of their assignments. `assignmentCount` counts every

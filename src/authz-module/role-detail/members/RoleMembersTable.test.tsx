@@ -6,7 +6,22 @@ import { mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import type { RoleAssignment } from '@src/types';
 import messages from '../messages';
+import { useValidateUserPermissionsNonSuspense } from '@src/data/hooks';
 import RoleMembersTable from './RoleMembersTable';
+
+jest.mock('@src/data/hooks', () => ({
+  ...jest.requireActual('@src/data/hooks'),
+  useValidateUserPermissionsNonSuspense: jest.fn(),
+}));
+const mockValidatePermissions = useValidateUserPermissionsNonSuspense as jest.Mock;
+
+const COURSE_SCOPES = ['course-v1:OpenedX+DemoX+Demo', 'course-v1:WGU+Math+101'];
+const LIBRARY_SCOPE = 'lib:OpenedX:CONTENT';
+/** Answers the manage team check of each scope: allowed for those listed, denied for the rest. */
+const mockManageableScopes = (allowedScopes: string[]) => mockValidatePermissions.mockReturnValue({
+  data: [...COURSE_SCOPES, LIBRARY_SCOPE].map((scope) => ({ scope, allowed: allowedScopes.includes(scope) })),
+  isLoading: false,
+});
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
@@ -80,6 +95,7 @@ describe('RoleMembersTable', () => {
   beforeEach(() => {
     mockAuthzCatalog();
     mockUseRoleAssignments.mockReturnValue(mockAssignmentsData);
+    mockManageableScopes([...COURSE_SCOPES, LIBRARY_SCOPE]);
   });
 
   it('renders table with column headers', () => {
@@ -198,6 +214,52 @@ describe('RoleMembersTable', () => {
 
     // 12 assignments at 10 per page.
     expect(screen.getByRole('button', { name: /Next, Page 2/ })).toBeEnabled();
+  });
+
+  describe('guards delete with the manage team permission of each scope', () => {
+    const getDeleteButtons = () => screen.getAllByRole('button', { name: deleteButtonName });
+
+    it('checks courses.manage_course_team for course scopes and content_libraries.manage_library_team for libraries', () => {
+      renderMembersTable();
+      expect(mockValidatePermissions).toHaveBeenLastCalledWith([
+        { action: 'courses.manage_course_team', scope: COURSE_SCOPES[0] },
+        { action: 'courses.manage_course_team', scope: COURSE_SCOPES[1] },
+        { action: 'content_libraries.manage_library_team', scope: LIBRARY_SCOPE },
+      ]);
+    });
+
+    it('enables delete only on the assignments whose scope the user can manage', () => {
+      mockManageableScopes([LIBRARY_SCOPE]);
+      renderMembersTable();
+      const [demoCourse, mathCourse, library] = getDeleteButtons();
+      expect(demoCourse).toBeDisabled();
+      expect(mathCourse).toBeDisabled();
+      expect(library).toBeEnabled();
+    });
+
+    it('disables delete on library assignments without the library permission', () => {
+      mockManageableScopes(COURSE_SCOPES);
+      renderMembersTable();
+      const [demoCourse, mathCourse, library] = getDeleteButtons();
+      expect(demoCourse).toBeEnabled();
+      expect(mathCourse).toBeEnabled();
+      expect(library).toBeDisabled();
+    });
+
+    it('disables every delete while the permission check has not answered', () => {
+      mockValidatePermissions.mockReturnValue({ data: undefined, isLoading: true });
+      renderMembersTable();
+      getDeleteButtons().forEach((button) => expect(button).toBeDisabled());
+    });
+
+    it('does not call onDelete from a disabled delete', async () => {
+      const mockOnDelete = jest.fn();
+      const user = userEvent.setup();
+      mockManageableScopes([]);
+      renderMembersTable({ onDelete: mockOnDelete });
+      await user.click(screen.getByRole('button', { name: 'Remove instructor2 from role' }));
+      expect(mockOnDelete).not.toHaveBeenCalled();
+    });
   });
 
   it('calls onDelete when delete button is clicked', async () => {

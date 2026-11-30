@@ -20,6 +20,7 @@ const mockMember = {
   scope: 'course-v1:OpenedX+DemoX+Demo',
   scopeDisplayName: 'Demo Course',
   permissionCount: 5,
+  canManageScope: true,
 };
 
 const mockRow = {
@@ -95,6 +96,26 @@ describe('MemberActionCell', () => {
     await user.click(deleteButton);
 
     expect(mockOnDelete).toHaveBeenCalledWith(mockMember);
+  });
+
+  it('disables delete when the user cannot manage the assignment scope', async () => {
+    const user = userEvent.setup();
+    const mockOnDelete = jest.fn();
+    renderActionCell({
+      row: { ...mockRow, original: { ...mockMember, canManageScope: false } },
+      onClickDeleteButton: mockOnDelete,
+    });
+    const expectedName = messages['authz.role.members.table.action.delete.alt'].defaultMessage.replace('{username}', mockMember.username);
+    const deleteButton = screen.getByRole('button', { name: expectedName });
+    expect(deleteButton).toBeDisabled();
+    await user.click(deleteButton);
+    expect(mockOnDelete).not.toHaveBeenCalled();
+  });
+
+  it('keeps the view button enabled when the user cannot manage the assignment scope', () => {
+    renderActionCell({ row: { ...mockRow, original: { ...mockMember, canManageScope: false } } });
+    const expectedName = messages['authz.role.members.table.action.view.alt'].defaultMessage.replace('{username}', mockMember.username);
+    expect(screen.getByRole('button', { name: expectedName })).toBeEnabled();
   });
 
   it('renders both buttons in a row layout', () => {

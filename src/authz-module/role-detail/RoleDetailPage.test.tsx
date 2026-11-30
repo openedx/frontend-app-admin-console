@@ -16,6 +16,15 @@ jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
 }));
 const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 
+// The user can manage the scope of every assignment, so the members' delete buttons are enabled.
+jest.mock('@src/data/hooks', () => ({
+  ...jest.requireActual('@src/data/hooks'),
+  useValidateUserPermissionsNonSuspense: jest.fn(() => ({
+    data: [{ scope: 'course-v1:OpenedX+DemoX+Demo', allowed: true }],
+    isLoading: false,
+  })),
+}));
+
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
 }));
@@ -260,11 +269,15 @@ describe('RoleDetailPage', () => {
       expect(screen.queryByRole('button', { name: messages['authz.custom.role.more.name.alt'].defaultMessage })).not.toBeInTheDocument();
     });
 
-    it('hides the Duplicate and assign members buttons of a built-in role', () => {
+    it('hides the Duplicate button of a built-in role', () => {
       mockCatalogWithRoles({ ...mockRole, definitionKind: 'static' });
       renderRoleDetail();
       expect(screen.queryByRole('button', { name: /Duplicate/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: baseMessages['authz.management.assign.role.title'].defaultMessage })).not.toBeInTheDocument();
+    });
+
+    it('still shows the assign members button, which depends on managing the team', () => {
+      renderRoleDetail();
+      expect(screen.getByRole('button', { name: baseMessages['authz.management.assign.role.title'].defaultMessage })).toBeInTheDocument();
     });
   });
 
@@ -328,6 +341,7 @@ describe('RoleDetailPage', () => {
     const pattern = new RegExp(messages['authz.role.members.table.action.delete.alt'].defaultMessage.replace('{username}', '.*'));
     const deleteButtons = screen.getAllByRole('button', { name: pattern });
     expect(deleteButtons.length).toBeGreaterThan(0);
+    expect(deleteButtons[0]).toBeEnabled();
 
     // TODO: Update this test when delete member is fully implemented.
     // Currently handleDeleteMember just logs to console; this should verify actual deletion behavior.

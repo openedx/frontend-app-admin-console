@@ -7,9 +7,9 @@ import { Icon, IconButton } from '@openedx/paragon';
 import type { DataTableCellProps } from '@openedx/paragon';
 import { buildAuditUserPath } from '@src/authz-module/constants';
 import messages from '../messages';
-import type { RoleAssignment } from '@src/types';
+import type { RoleAssignment, RoleAssignmentWithPermissions } from '@src/types';
 
-type MemberActionCellProps = DataTableCellProps<RoleAssignment> & {
+type MemberActionCellProps = DataTableCellProps<RoleAssignmentWithPermissions> & {
   onClickDeleteButton: (member: RoleAssignment) => void;
 };
 
@@ -42,6 +42,7 @@ const MemberActionCell = ({
         iconAs={Icon}
         variant="danger"
         onClick={handleDelete}
+        disabled={!member.canManageScope}
         size="sm"
         alt={formatMessage(messages['authz.role.members.table.action.delete.alt'], { username: member.username })}
       />
