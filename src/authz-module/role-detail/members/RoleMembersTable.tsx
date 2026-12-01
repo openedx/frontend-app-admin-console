@@ -3,7 +3,7 @@ import {
 } from 'react';
 import debounce from 'lodash.debounce';
 import { useParams } from 'react-router-dom';
-import { useIntl } from '@openedx/frontend-base';
+import { useIntl, usePermissions } from '@openedx/frontend-base';
 import { DataTable, TextFilter } from '@openedx/paragon';
 import TableControlBar from '@src/authz-module/components/TableControlBar/TableControlBar';
 import TableFooter from '@src/authz-module/components/TableFooter/TableFooter';
@@ -16,7 +16,6 @@ import { useQuerySettings } from '@src/authz-module/hooks/useQuerySettings';
 import { EmailCell, NameCell } from '@src/authz-module/team-members/components/TeamMemberCells';
 import { ScopeSummaryCell } from '@src/authz-module/components/TableCells';
 import { getCellHeader, getScopeManageActionPermission } from '@src/authz-module/utils';
-import { useValidateUserPermissionsNonSuspense } from '@src/data/hooks';
 import type { RoleAssignment, RoleAssignmentWithPermissions } from '@src/types';
 import MemberActionCell from './MemberActionCell';
 
@@ -59,19 +58,27 @@ const RoleMembersTable = ({ scopeTypes, onDelete }: RoleMembersTableProps) => {
   }, [error, showErrorToast, refetch]);
 
   // Removing an assignment needs the manage team permission of its scope type
-  // (courses.manage_course_team or content_libraries.manage_library_team), checked per scope
+  // (courses.manage_course_team or content_libraries.manage_library_team), checked per scope.
+  // The query is keyed by scope, so each answer is read back under its scope.
   // Until the check answers, delete stays disabled.
-  const deletePermissions = useMemo(() => {
-    const uniqueScopes = [...new Set(assignments.map(({ scope }) => scope))];
-    return uniqueScopes.map((scope) => getScopeManageActionPermission(scope));
-  }, [assignments]);
-  const { data: permissionsToManageScope } = useValidateUserPermissionsNonSuspense(deletePermissions);
-  const rowsWithPermissions: RoleAssignmentWithPermissions[] = useMemo(() => assignments.map((assignment) => ({
-    ...assignment,
-    canManageScope: !!permissionsToManageScope?.some(
-      (permission) => permission.scope === assignment.scope && permission.allowed,
-    ),
-  })), [assignments, permissionsToManageScope]);
+  const deletePermissions = useMemo(() => Object.fromEntries(
+    [...new Set(assignments.map(({ scope }) => scope))]
+      .map((scope) => [scope, getScopeManageActionPermission(scope)]),
+  ), [assignments]);
+  // Authz checks are always enabled in the admin console.
+  const managePermissions = usePermissions(deletePermissions, true);
+  // Joined because `usePermissions` returns a new object on every render, and a string keeps the
+  // rows below stable while the answer does not change.
+  const manageableScopesKey = Object.keys(deletePermissions)
+    .filter((scope) => managePermissions[scope] === true)
+    .join('\n');
+  const rowsWithPermissions: RoleAssignmentWithPermissions[] = useMemo(() => {
+    const manageableScopes = new Set(manageableScopesKey.split('\n'));
+    return assignments.map((assignment) => ({
+      ...assignment,
+      canManageScope: manageableScopes.has(assignment.scope),
+    }));
+  }, [assignments, manageableScopesKey]);
 
   const pageCount = Math.ceil(count / TABLE_DEFAULT_PAGE_SIZE);
 

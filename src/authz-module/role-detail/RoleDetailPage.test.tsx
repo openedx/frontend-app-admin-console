@@ -17,12 +17,9 @@ jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
 const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 
 // The user can manage the scope of every assignment, so the members' delete buttons are enabled.
-jest.mock('@src/data/hooks', () => ({
-  ...jest.requireActual('@src/data/hooks'),
-  useValidateUserPermissionsNonSuspense: jest.fn(() => ({
-    data: [{ scope: 'course-v1:OpenedX+DemoX+Demo', allowed: true }],
-    isLoading: false,
-  })),
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
+  usePermissions: jest.fn(() => ({ isLoading: false, 'course-v1:OpenedX+DemoX+Demo': true })),
 }));
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
