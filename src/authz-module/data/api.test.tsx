@@ -9,6 +9,7 @@ import {
   getCourseAuthoringFlagStates,
   getRoleAssignments,
   validateRoleName,
+  deleteRole,
 } from './api';
 import { SCOPE_TYPES } from '../constants';
 
@@ -196,6 +197,44 @@ describe('API functions', () => {
       expect(result.completed).toHaveLength(1);
       expect(result.errors).toHaveLength(0);
       expect(getAuthenticatedHttpClient).toHaveBeenCalled();
+    });
+  });
+
+  describe('deleteRole', () => {
+    it('deletes a role without members with no query params', async () => {
+      const mockDelete = jest.fn().mockResolvedValue({ status: 204 });
+      mockHttpClient().mockReturnValue({ delete: mockDelete });
+
+      await deleteRole({ role: 'custom_designer' });
+
+      expect(mockDelete).toHaveBeenCalledWith('http://localhost:8000/api/authz/v1/roles/custom_designer/');
+    });
+
+    it('sends assignments=revoke when revoking members', async () => {
+      const mockDelete = jest.fn().mockResolvedValue({ status: 204 });
+      mockHttpClient().mockReturnValue({ delete: mockDelete });
+
+      await deleteRole({ role: 'custom_designer', revokeAssignments: true });
+
+      expect(mockDelete).toHaveBeenCalledWith(
+        'http://localhost:8000/api/authz/v1/roles/custom_designer/?assignments=revoke',
+      );
+    });
+
+    it('encodes the role id and passes the URL as a string', async () => {
+      const mockDelete = jest.fn().mockResolvedValue({ status: 204 });
+      mockHttpClient().mockReturnValue({ delete: mockDelete });
+
+      await deleteRole({ role: 'a/b c' });
+
+      expect(mockDelete).toHaveBeenCalledWith('http://localhost:8000/api/authz/v1/roles/a%2Fb%20c/');
+    });
+
+    it('propagates the server error', async () => {
+      const error = { response: { status: 409 } };
+      mockHttpClient().mockReturnValue({ delete: jest.fn().mockRejectedValue(error) });
+
+      await expect(deleteRole({ role: 'custom_designer' })).rejects.toBe(error);
     });
   });
 

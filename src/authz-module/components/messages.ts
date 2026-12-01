@@ -192,6 +192,51 @@ const messages = defineMessages({
     defaultMessage: 'Duplicate Role',
     description: 'Label for the action to duplicate a role.',
   },
+  'authz.delete.role.modal.title': {
+    id: 'authz.delete.role.modal.title',
+    defaultMessage: 'Delete "{role}"?',
+    description: 'Title of the modal that confirms deleting a custom role',
+  },
+  'authz.delete.role.modal.body.empty': {
+    id: 'authz.delete.role.modal.body.empty',
+    defaultMessage: 'This role is not assigned to anyone. Deleting it cannot be undone.',
+    description: 'Body of the delete role modal when no team member holds the role',
+  },
+  'authz.delete.role.modal.body.members': {
+    id: 'authz.delete.role.modal.body.members',
+    defaultMessage: 'The "{role}" role is currently assigned to {count, plural, one {{formattedCount} team member} other {{formattedCount} team members}}. Deleting it will permanently revoke their role assignment.',
+    description: 'Body of the delete role modal when team members hold the role. formattedCount is count padded to two digits, e.g. 05.',
+  },
+  'authz.delete.role.modal.confirm.checkbox': {
+    id: 'authz.delete.role.modal.confirm.checkbox',
+    defaultMessage: 'I understand this will revoke role assignments for {count, plural, one {{formattedCount} member} other {{formattedCount} members}} immediately.',
+    description: 'Checkbox that must be checked before deleting a custom role that has members. formattedCount is count padded to two digits, e.g. 05.',
+  },
+  'authz.delete.role.modal.conflict': {
+    id: 'authz.delete.role.modal.conflict',
+    defaultMessage: 'The members of this role changed while this window was open. Review the count and confirm again.',
+    description: 'Alert in the delete role modal when the server refuses because members were assigned since the page loaded',
+  },
+  'authz.delete.role.modal.button.delete': {
+    id: 'authz.delete.role.modal.button.delete',
+    defaultMessage: 'Delete',
+    description: 'Button that deletes a custom role nobody holds',
+  },
+  'authz.delete.role.modal.button.delete.anyway': {
+    id: 'authz.delete.role.modal.button.delete.anyway',
+    defaultMessage: 'Delete anyway',
+    description: 'Button that deletes a custom role and revokes the access of its members',
+  },
+  'authz.delete.role.modal.button.deleting': {
+    id: 'authz.delete.role.modal.button.deleting',
+    defaultMessage: 'Deleting...',
+    description: 'Label of the delete role button while the request runs',
+  },
+  'authz.delete.role.success': {
+    id: 'authz.delete.role.success',
+    defaultMessage: 'The role "{role}" was deleted.',
+    description: 'Toast shown after a custom role is deleted',
+  },
 });
 
 export default messages;

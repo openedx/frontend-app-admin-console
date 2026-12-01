@@ -54,6 +54,9 @@ jest.mock('@src/authz-module/data/hooks', () => ({
   useAssignTeamMembersRole: jest.fn(),
   useScopes: jest.fn(),
   useOrgs: jest.fn(),
+  useDeleteRole: jest.fn(() => ({
+    mutateAsync: jest.fn(), isPending: false, error: null, reset: jest.fn(),
+  })),
 }));
 
 jest.mock('@src/authz-module/role-assignation-wizard/hooks/useScopePermissions');
@@ -262,6 +265,37 @@ describe('RolesPermissionsTable', () => {
       // The menu takes its accessible name from the toggle through aria-labelledby.
       const menu = screen.getByRole('button', { name: 'Duplicate' }).closest('.dropdown-menu');
       expect(menu).toHaveAttribute('aria-labelledby', toggle.id);
+    });
+
+    it('offers Delete on custom roles, opening the confirmation, and never on standard roles', async () => {
+      renderTable();
+      const openMenu = async (name: string) => {
+        await user.click(within(getRow(name)).getByRole('button', { name: `More actions for ${name}` }));
+        await act(async () => {
+          await jest.runOnlyPendingTimersAsync();
+        });
+      };
+
+      await openMenu('Course Admin');
+      expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+      await user.keyboard('{Escape}');
+
+      await openMenu('Library reviewer');
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(screen.getByRole('dialog', { name: 'Delete "Library reviewer"?' })).toBeInTheDocument();
+      await user.click(screen.getByRole('checkbox'));
+      await user.click(screen.getByRole('button', { name: 'Delete anyway' }));
+      expect(await screen.findByText('The role "Library reviewer" was deleted.')).toBeInTheDocument();
+    });
+
+    it('hides Delete from users who cannot manage roles', async () => {
+      mockUseCanManageRoles.mockReturnValue(false);
+      renderTable();
+      await user.click(within(getRow('Library reviewer')).getByRole('button', { name: 'More actions for Library reviewer' }));
+      await act(async () => {
+        await jest.runOnlyPendingTimersAsync();
+      });
+      expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     });
 
     it('navigates to role detail page when edit/view button is clicked', async () => {

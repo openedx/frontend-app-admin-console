@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { RoleAssignment } from '@src/types';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
 import {
   Alert, Icon, IconButton, Stack, Tab, Tabs, Dropdown,
@@ -17,6 +17,7 @@ import { isCustomRole, useAuthzCatalog } from '@src/authz-module/catalog';
 import { CustomErrors } from '@src/constants';
 import messages from './messages';
 import AddRoleButton from '../components/AddRoleButton';
+import DeleteRoleModal from '../components/DeleteRoleModal';
 import DuplicateRoleButton from '../components/DuplicateRoleButton';
 import { useCanManageRoles } from '../hooks/useCanManageRoles';
 import RoleMembersTable from './members/RoleMembersTable';
@@ -42,6 +43,8 @@ const RoleDetailPage = () => {
   const intl = useIntl();
   const { roleId = '' } = useParams();
   const { hash } = useLocation();
+  const navigate = useNavigate();
+  const [isDeleteRoleOpen, setIsDeleteRoleOpen] = useState(false);
   const { getRole, isLoading, isError } = useAuthzCatalog();
   const canManageRoles = useCanManageRoles();
 
@@ -63,9 +66,7 @@ const RoleDetailPage = () => {
     console.log('Deleting member:', member);
   };
 
-  const handleDeleteRole = () => {
-    console.log('Deleting role:', roleId);
-  };
+  const handleDeleteRole = () => setIsDeleteRoleOpen(true);
 
   if (isLoading) {
     return <LoadingPage />;
@@ -167,6 +168,15 @@ const RoleDetailPage = () => {
           <RolesPermissions scopeType={scopeTypes[0]} />
         </Tab>
       </Tabs>
+      {isCustom && canManageRoles && (
+        <DeleteRoleModal
+          isOpen={isDeleteRoleOpen}
+          role={role}
+          close={() => setIsDeleteRoleOpen(false)}
+          // The role no longer exists, so its page would only report Not Found.
+          onDeleted={() => navigate(AUTHZ_ROLES_PERMISSIONS_PATH)}
+        />
+      )}
     </AuthZLayout>
   );
 };

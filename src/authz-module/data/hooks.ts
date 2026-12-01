@@ -2,7 +2,7 @@ import {
   useInfiniteQuery, useMutation, useQuery, useQueryClient,
 } from '@tanstack/react-query';
 import { appId } from '@src/constants';
-import { invalidateCatalogRoles } from '@src/authz-module/catalog';
+import { invalidateAuthzCatalog, invalidateCatalogRoles } from '@src/authz-module/catalog';
 import {
   assignTeamMembersRole, AssignTeamMembersRoleRequest, getTeamMembersAssignments,
   GetTeamMembersAssignmentsResponse, getOrgs, GetOrgsResponse,
@@ -10,7 +10,7 @@ import {
   RevokeUserRolesRequest, getUserAssignedRoles, GetUserAssignmentsResponse,
   validateUsers, ValidateUsersRequest, GetScopesParams, validateRoleName,
   getCourseAuthoringFlagStates, CourseAuthoringFlagStates,
-  getRoleAssignments, GetRoleAssignmentsResponse,
+  getRoleAssignments, GetRoleAssignmentsResponse, deleteRole, DeleteRoleRequest,
 } from './api';
 
 const authzQueryKeys = {
@@ -99,6 +99,31 @@ export const useRevokeUserRoles = () => {
       queryClient.invalidateQueries({ queryKey: [...authzQueryKeys.all, 'roleAssignments'] });
       // The roles table counts each role's members.
       invalidateCatalogRoles(queryClient);
+    },
+  });
+};
+
+/**
+ * React Query hook to remove a custom role. A role with members needs `revokeAssignments`,
+ * which also revokes their access.
+ *
+ * @example
+ * const { mutate: removeRole } = useDeleteRole();
+ * removeRole({ role: 'custom_designer', revokeAssignments: true });
+ */
+export const useDeleteRole = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: DeleteRoleRequest) => deleteRole(data),
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey.includes('userRoles'),
+      });
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey.includes('teamMembersAssignments'),
+      });
+      queryClient.invalidateQueries({ queryKey: [...authzQueryKeys.all, 'roleAssignments'] });
+      invalidateAuthzCatalog(queryClient);
     },
   });
 };
