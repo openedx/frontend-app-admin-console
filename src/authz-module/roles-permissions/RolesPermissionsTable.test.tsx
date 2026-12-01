@@ -15,7 +15,20 @@ import {
   useAssignTeamMembersRole, useOrgs, useScopes, useValidateUsers,
 } from '@src/authz-module/data/hooks';
 import useScopePermissions from '@src/authz-module/role-assignation-wizard/hooks/useScopePermissions';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 import RolesPermissionsTable from './RolesPermissionsTable';
+
+jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
+  useCanManageRoles: jest.fn(),
+}));
+const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
+
+const mockNavigate = jest.fn();
+
+jest.mock('react-router-dom', () => ({
+  ...jest.requireActual('react-router-dom'),
+  useNavigate: () => mockNavigate,
+}));
 
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
@@ -174,6 +187,7 @@ describe('RolesPermissionsTable', () => {
     jest.clearAllMocks();
     jest.useFakeTimers();
     user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    mockUseCanManageRoles.mockReturnValue(true);
     mockViewPermissions();
     mockRolesPage();
     mockRoleAssignment();
@@ -227,6 +241,15 @@ describe('RolesPermissionsTable', () => {
       expect(courseAdmin.getByRole('button', { name: 'View Course Admin' })).toBeInTheDocument();
     });
 
+    it('gives custom roles the view action for users who cannot manage roles', () => {
+      mockUseCanManageRoles.mockReturnValue(false);
+      renderTable();
+      const reviewer = within(getRow('Library reviewer'));
+      expect(reviewer.getByText('Custom Role')).toBeInTheDocument();
+      expect(reviewer.queryByRole('button', { name: 'Edit Library reviewer' })).not.toBeInTheDocument();
+      expect(reviewer.getByRole('button', { name: 'View Library reviewer' })).toBeInTheDocument();
+    });
+
     it('names the role in each row\'s more-actions toggle and in the menu it opens', async () => {
       renderTable();
       expect(within(getRow('Library reviewer')).getByRole('button', { name: 'More actions for Library reviewer' }))
@@ -239,6 +262,18 @@ describe('RolesPermissionsTable', () => {
       // The menu takes its accessible name from the toggle through aria-labelledby.
       const menu = screen.getByRole('button', { name: 'Duplicate' }).closest('.dropdown-menu');
       expect(menu).toHaveAttribute('aria-labelledby', toggle.id);
+    });
+
+    it('navigates to role detail page when edit/view button is clicked', async () => {
+      renderTable();
+
+      const reviewerRow = within(getRow('Library reviewer'));
+      const editButton = reviewerRow.getByRole('button', { name: 'Edit Library reviewer' });
+
+      await user.click(editButton);
+
+      // Verify navigate was called with the correct path for the library_reviewer role
+      expect(mockNavigate).toHaveBeenCalledWith('/admin-console/authz/role/library_reviewer');
     });
 
     it('shows a pill for each resource type of a role', () => {
