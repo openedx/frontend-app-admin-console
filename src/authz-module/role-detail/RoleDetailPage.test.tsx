@@ -3,7 +3,8 @@ import type { Role } from '@src/authz-module/catalog/types';
 import userEvent from '@testing-library/user-event';
 import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH, ROUTES } from '@src/authz-module/constants';
 import { authzCatalog, mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
-import { useRoleAssignments } from '@src/authz-module/data/hooks';
+import { useDeleteRole, useRoleAssignments } from '@src/authz-module/data/hooks';
+import deleteRoleMessages from '@src/authz-module/components/messages';
 import baseMessages from '@src/authz-module/messages';
 import { renderWithAllProviders } from '@src/testUtils';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
@@ -28,6 +29,7 @@ jest.mock('@src/authz-module/catalog/data/hooks', () => ({
 
 jest.mock('@src/authz-module/data/hooks', () => ({
   useRoleAssignments: jest.fn(),
+  useDeleteRole: jest.fn(),
 }));
 
 jest.mock('@src/authz-module/role-assignation-wizard/hooks/useAssignableRoleGroups', () => ({
@@ -56,6 +58,8 @@ jest.mock('@src/authz-module/components/TableControlBar/ScopesFilter', () => ({
 }));
 
 const mockUseRoleAssignments = useRoleAssignments as jest.Mock;
+const mockUseDeleteRole = useDeleteRole as jest.Mock;
+const mockRemoveRole = jest.fn();
 
 const mockRole: Role = {
   role: 'custom-role-123',
@@ -115,6 +119,10 @@ describe('RoleDetailPage', () => {
     mockUseCanManageRoles.mockReturnValue(true);
     mockCatalogWithRoles(mockRole);
     mockUseRoleAssignments.mockReturnValue(mockAssignments);
+    mockRemoveRole.mockReset().mockResolvedValue(undefined);
+    mockUseDeleteRole.mockReturnValue({
+      mutateAsync: mockRemoveRole, isPending: false, error: null, reset: jest.fn(),
+    });
   });
 
   it('renders the role display name as the page title', () => {
@@ -169,23 +177,61 @@ describe('RoleDetailPage', () => {
     });
   });
 
-  it('calls handleDeleteRole when delete menu item is clicked', async () => {
-    const user = userEvent.setup();
-    renderRoleDetail();
+  describe('deleting the role', () => {
+    const openDeleteModal = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: messages['authz.custom.role.more.name.alt'].defaultMessage }));
+      await user.click(await screen.findByText(messages['authz.custom.role.action.delete'].defaultMessage));
+    };
 
-    const moreActionsButton = screen.getByRole('button', { name: messages['authz.custom.role.more.name.alt'].defaultMessage });
-    await user.click(moreActionsButton);
+    it('deletes a role without members after one confirmation, then returns to the roles list', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
 
-    await waitFor(() => {
-      expect(screen.getByText(messages['authz.custom.role.action.delete'].defaultMessage)).toBeInTheDocument();
+      await openDeleteModal(user);
+      expect(screen.getByText(deleteRoleMessages['authz.delete.role.modal.body.empty'].defaultMessage)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: deleteRoleMessages['authz.delete.role.modal.button.delete'].defaultMessage }));
+
+      await waitFor(() => expect(mockRemoveRole).toHaveBeenCalledWith({ role: 'custom-role-123', revokeAssignments: false }));
+      expect(await screen.findByText('The role "Custom Instructor" was deleted.')).toBeInTheDocument();
+      await waitFor(() => expect(`${window.location.pathname}${window.location.hash}`).toBe(AUTHZ_ROLES_PERMISSIONS_PATH));
     });
 
-    const deleteButton = screen.getByText(messages['authz.custom.role.action.delete'].defaultMessage);
-    // TODO: Update this test when delete role is fully implemented.
-    // Currently handleDeleteRole just logs to console; this should verify actual deletion behavior.
-    expect(deleteButton).toBeInTheDocument();
-    await user.click(deleteButton);
-    expect(deleteButton).toBeInTheDocument();
+    it('asks to revoke the members of a role that has them', async () => {
+      const user = userEvent.setup();
+      mockCatalogWithRoles({ ...mockRole, userCount: 3 });
+      renderRoleDetail();
+
+      await openDeleteModal(user);
+      expect(screen.getByText(/role is currently assigned to 03 team members/)).toBeInTheDocument();
+      await user.click(screen.getByRole('checkbox'));
+      await user.click(screen.getByRole('button', { name: deleteRoleMessages['authz.delete.role.modal.button.delete.anyway'].defaultMessage }));
+
+      await waitFor(() => expect(mockRemoveRole).toHaveBeenCalledWith({ role: 'custom-role-123', revokeAssignments: true }));
+    });
+
+    it('closes without deleting on cancel', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+
+      await openDeleteModal(user);
+      await user.click(screen.getByRole('button', { name: deleteRoleMessages['authz.manage.cancel.button'].defaultMessage }));
+
+      expect(mockRemoveRole).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('keeps the modal open and stays on the page when the request fails', async () => {
+      const user = userEvent.setup();
+      mockRemoveRole.mockRejectedValue({ customAttributes: { httpErrorStatus: 403 } });
+      renderRoleDetail();
+
+      await openDeleteModal(user);
+      await user.click(screen.getByRole('button', { name: deleteRoleMessages['authz.delete.role.modal.button.delete'].defaultMessage }));
+
+      await waitFor(() => expect(mockRemoveRole).toHaveBeenCalled());
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(window.location.pathname).toContain('custom-role-123');
+    });
   });
 
   it('renders breadcrumb navigation links', () => {
