@@ -2,7 +2,7 @@ import {
   useCallback,
   useContext, useEffect, useMemo, useState,
 } from 'react';
-import { SiteContext, useIntl } from '@openedx/frontend-base';
+import { SiteContext, useIntl, usePermissions } from '@openedx/frontend-base';
 import { DataTable } from '@openedx/paragon';
 import TableFooter from '@src/authz-module/components/TableFooter/TableFooter';
 import {
@@ -10,7 +10,7 @@ import {
 } from '@src/authz-module/constants';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useUserAccount, useValidateUserPermissionsNonSuspense } from '@src/data/hooks';
+import { useUserAccount } from '@src/data/hooks';
 import { useAuthzCatalog } from '@src/authz-module/catalog';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { getHttpErrorStatus } from '@src/data/utils';
@@ -67,28 +67,27 @@ const AuditUserPage = () => {
   } = useToastManager();
   const { mutate: revokeUserRoles, isPending: isRevokingUserRolePending } = useRevokeUserRoles();
 
-  const deletePermissions = useMemo(() => {
-    const uniqueScopes = [...new Set(userAssignments.map(assignment => assignment.scope))];
-    return uniqueScopes.map(scope => getScopeManageActionPermission(scope));
-  }, [userAssignments]);
-
-  const {
-    data: permissionsToManageScope,
-  } = useValidateUserPermissionsNonSuspense(deletePermissions);
-
+  // Removing an assignment needs the manage team permission of its scope type, checked per scope.
+  // The query is keyed by scope, so each answer is read back under its scope.
+  // Until the check answers, delete stays disabled.
+  const deletePermissions = useMemo(() => Object.fromEntries(
+    [...new Set(userAssignments.map(({ scope }) => scope))]
+      .map((scope) => [scope, getScopeManageActionPermission(scope)]),
+  ), [userAssignments]);
+  // Authz checks are always enabled in the admin console.
+  const managePermissions = usePermissions(deletePermissions, true);
+  // Joined because `usePermissions` returns a new object on every render, and a string keeps the
+  // rows below stable while the answer does not change.
+  const manageableScopesKey = Object.keys(deletePermissions)
+    .filter((scope) => managePermissions[scope] === true)
+    .join('\n');
   const rowsWithPermissions = useMemo(() => {
-    if (!permissionsToManageScope) return userAssignments;
-
-    return userAssignments.map(assignment => {
-      const canManageScope = permissionsToManageScope.some(
-        permission => permission.scope === assignment.scope && permission.allowed,
-      );
-      return {
-        ...assignment,
-        canManageScope,
-      };
-    });
-  }, [userAssignments, permissionsToManageScope]);
+    const manageableScopes = new Set(manageableScopesKey.split('\n'));
+    return userAssignments.map((assignment) => ({
+      ...assignment,
+      canManageScope: manageableScopes.has(assignment.scope),
+    }));
+  }, [userAssignments, manageableScopesKey]);
 
   const fetchData = useMemo(() => handleTableFetch, [handleTableFetch]);
 
