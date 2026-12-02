@@ -56,6 +56,30 @@ export const createCustomRole = async (request: CreateCustomRoleRequest): Promis
   return camelCaseObject(data);
 };
 
+/** The new permissions of a custom role. */
+export interface UpdateCustomRolePermissionsRequest {
+  roleId: string;
+  permissions: string[];
+}
+
+/**
+ * Replaces the permissions of a custom role through the roles endpoint (openedx-authz ADR 0036)
+ * and returns the role in the format of a roles list item.
+ *
+ * The list replaces the visible permissions; the server keeps the hidden ones the role already
+ * grants. A static role or a set missing a dependency rejects with 400, a user who is neither
+ * staff nor a superuser with 403, and a removed role with 404.
+ */
+export const updateCustomRolePermissions = async (
+  { roleId, permissions }: UpdateCustomRolePermissionsRequest,
+): Promise<Role> => {
+  const { data } = await getAuthenticatedHttpClient().patch(
+    getApiUrl(`/api/authz/v1/roles/${encodeURIComponent(roleId)}/`),
+    { permissions },
+  );
+  return camelCaseObject(data);
+};
+
 /**
  * Fetches one page of roles from the roles endpoint, the one request behind both the roles table
  * and the complete catalog. Search, sort and pagination run on the server, so `count`, `next`

@@ -5,8 +5,12 @@ import {
 import { usePermissions } from '@openedx/frontend-base';
 import { appId } from '@src/constants';
 import { SCOPE_TYPES, VIEW_TEAM_PERMISSIONS } from '@src/authz-module/constants';
-import { createCustomRole, getAuthzCatalog, getAuthzCatalogPage } from './api';
-import type { CreateCustomRoleRequest, GetAuthzCatalogResponse, RolesQueryParams } from './api';
+import {
+  createCustomRole, getAuthzCatalog, getAuthzCatalogPage, updateCustomRolePermissions,
+} from './api';
+import type {
+  CreateCustomRoleRequest, GetAuthzCatalogResponse, RolesQueryParams, UpdateCustomRolePermissionsRequest,
+} from './api';
 import type { AuthzCatalog, Role, ScopeCatalog } from '../types';
 import { getScopeCatalog } from '../utils';
 
@@ -165,6 +169,24 @@ export const useCreateCustomRole = () => {
   const queryClient = useQueryClient();
   return useMutation<Role, Error, CreateCustomRoleRequest>({
     mutationFn: createCustomRole,
+    onSuccess: () => invalidateAuthzCatalog(queryClient),
+  });
+};
+
+/**
+ * Replaces the permissions of a custom role and, once saved, refreshes the complete catalog and
+ * the roles table, so the role detail page and the roles table show the new permissions.
+ *
+ * @example
+ * ```tsx
+ * const updateRole = useUpdateCustomRolePermissions();
+ * await updateRole.mutateAsync({ roleId: 'custom_course_designer', permissions: ['courses.view_course'] });
+ * ```
+ */
+export const useUpdateCustomRolePermissions = () => {
+  const queryClient = useQueryClient();
+  return useMutation<Role, Error, UpdateCustomRolePermissionsRequest>({
+    mutationFn: updateCustomRolePermissions,
     onSuccess: () => invalidateAuthzCatalog(queryClient),
   });
 };

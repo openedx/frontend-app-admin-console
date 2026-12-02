@@ -21,7 +21,7 @@ import DuplicateRoleButton from '../components/DuplicateRoleButton';
 import { useCanManageRoles } from '../hooks/useCanManageRoles';
 import RoleMembersTable from './members/RoleMembersTable';
 import RolesPermissions from './permissions/RolesPermissions';
-import RolePermissionEditor from './permissions/RolePermissionEditor';
+import RolePermissionsEditor from './permissions/RolePermissionsEditor';
 
 // Tab keys, also used as the URL hash that opens each tab (e.g. `#comparison`).
 const ROLE_DETAIL_TABS = {
@@ -161,7 +161,7 @@ const RoleDetailPage = () => {
           <RoleMembersTable scopeTypes={scopeTypes} onDelete={handleDeleteMember} />
         </Tab>
         <Tab id="role-permissions-tab" eventKey={ROLE_DETAIL_TABS.PERMISSIONS} title={intl.formatMessage(messages['authz.custom.role.tabs.permissions'])} className="page-band py-3">
-          <RolePermissionEditor />
+          <RolePermissionsEditor role={role} />
         </Tab>
         <Tab id="role-comparison-tab" eventKey={ROLE_DETAIL_TABS.COMPARISON} title={intl.formatMessage(messages['authz.custom.role.tabs.comparison'])} className="page-band py-3">
           <RolesPermissions scopeType={scopeTypes[0]} />

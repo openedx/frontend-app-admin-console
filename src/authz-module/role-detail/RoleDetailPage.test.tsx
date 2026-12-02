@@ -45,6 +45,11 @@ jest.mock('@src/authz-module/role-assignation-wizard/AssignRoleWizard', () => ({
   default: () => <div>Assign Role Wizard</div>,
 }));
 
+// Tested on its own, in RolePermissionsEditor.test.tsx.
+jest.mock('./permissions/RolePermissionsEditor', () => ({
+  __esModule: true,
+  default: () => <div>Role permissions</div>,
+}));
 jest.mock('@src/authz-module/components/DuplicateRoleButton', () => ({
   __esModule: true,
   default: () => <button>Duplicate Role</button>,

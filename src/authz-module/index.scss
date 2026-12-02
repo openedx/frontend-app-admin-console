@@ -385,6 +385,14 @@
   z-index: var(--pgn-elevation-zindex-1200);
 }
 
+// Role detail Permissions tab: the unsaved changes alert sticks to the bottom of the screen
+// while the matrix scrolls under it, and rests below the matrix once its end is reached.
+.role-permissions-editor__changes-alert {
+  position: sticky;
+  bottom: 6px;
+  z-index: var(--pgn-elevation-zindex-1200);
+}
+
 // Wizard modal chrome. `.pgn__modal` only to outrank Paragon's `-dark` header rule.
 .pgn__modal.assign-role-wizard,
 .pgn__modal.create-custom-role-wizard {
