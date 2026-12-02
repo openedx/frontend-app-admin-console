@@ -15,9 +15,9 @@ import AnchorButton from '@src/authz-module/components/AnchorButton';
 import PermissionTable from '@src/authz-module/components/PermissionTable';
 import componentMessages from '@src/authz-module/components/messages';
 
-import { buildPermissionMatrix } from './utils';
+import { buildPermissionMatrix } from '@src/authz-module/roles-permissions';
 
-import messages from './messages';
+import messages from '../messages';
 
 // Category of the permissions the catalog sends without one.
 const OTHER_CATEGORY_ID = 'other';
@@ -81,7 +81,7 @@ const RolesPermissions = ({ scopeType: fixedScopeType }: RolesPermissionsProps) 
   if (isError) {
     return (
       <Alert variant="danger">
-        {intl.formatMessage(messages['authz.tabs.permissionsRoles.error'])}
+        {intl.formatMessage(messages['authz.tabs.roleComparison.error'])}
       </Alert>
     );
   }

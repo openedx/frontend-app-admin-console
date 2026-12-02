@@ -9,7 +9,7 @@ jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
 }));
 
-jest.mock('../components/AnchorButton', () => function MockAnchorButton() {
+jest.mock('@src/authz-module/components/AnchorButton', () => function MockAnchorButton() {
   return <div data-testid="anchor-button" />;
 });
 
