@@ -22,11 +22,14 @@ const PermissionsMatrixToolbar = ({
 
   return (
     <div className="d-flex align-items-center flex-wrap mb-4">
-      <SearchFilter
-        filterValue={search}
-        setFilter={(value) => onSearchChange(value ?? '')}
-        placeholder={formatMessage(messages[`${prefix}.search.placeholder`])}
-      />
+      <div className="flex-grow-1 mw-sm">
+        <SearchFilter
+          className="w-50"
+          filterValue={search}
+          setFilter={(value) => onSearchChange(value ?? '')}
+          placeholder={formatMessage(messages[`${prefix}.search.placeholder`])}
+        />
+      </div>
       <Button
         className="ml-auto"
         size="sm"

@@ -238,6 +238,9 @@ export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps)
             className="create-custom-role-wizard__step"
           >
             <Container fluid size="xl" className="px-0">
+              <h2 className="h4 text-primary-500 mt-4">
+                {formatMessage(messages['authz.roles.create.wizard.permissions.title'])}
+              </h2>
               <PermissionsStep
                 categories={seedScopeCatalog?.categories ?? []}
                 permissions={scopePermissions}

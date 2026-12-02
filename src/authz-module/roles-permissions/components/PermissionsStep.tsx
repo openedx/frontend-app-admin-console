@@ -74,9 +74,6 @@ const PermissionsStep = ({ categories, permissions, selection }: PermissionsStep
 
   return (
     <div className="py-4">
-      <h2 className="h4 text-primary-500 mb-4">
-        {formatMessage(messages['authz.roles.create.wizard.permissions.title'])}
-      </h2>
       <Row className="mx-0">
         <Col xs={12} lg={9} className="px-0 pr-lg-4">
           <PermissionsMatrixToolbar

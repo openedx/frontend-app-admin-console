@@ -373,7 +373,7 @@ const messages = defineMessages({
   },
   'authz.roles.create.wizard.permissions.summary.scope.body': {
     id: 'authz.roles.create.wizard.permissions.summary.scope.body',
-    defaultMessage: 'This role can be assigned to an organization, individual courses, or content libraries.',
+    defaultMessage: 'When you assign this role to a user, use the Where It Applies step to choose where the role’s permissions apply. Depending on the role’s resource type and your permissions, you can grant access across the platform, within an organization, or for individual courses or libraries.',
     description: 'Body of the note of the permissions summary about the role scope',
   },
   'authz.roles.create.wizard.permissions.results.status': {
