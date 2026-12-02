@@ -2,7 +2,7 @@ import { act } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import { createQueryClientWrapper, mockHttpClient } from '@src/testUtils';
-import { useValidateUserPermissions, useUserAccount, useValidateUserPermissionsNonSuspense } from './hooks';
+import { useUserAccount } from './hooks';
 
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
@@ -10,22 +10,6 @@ jest.mock('@openedx/frontend-base', () => ({
 }));
 
 const createWrapper = createQueryClientWrapper;
-
-const permissions = [
-  {
-    action: 'act:read',
-    object: 'lib:test-lib',
-    scope: 'org:OpenedX',
-  },
-];
-
-const mockValidPermissions = [
-  { action: 'act:read', object: 'lib:test-lib', allowed: true },
-];
-
-const mockInvalidPermissions = [
-  { action: 'act:read', object: 'lib:test-lib', allowed: false },
-];
 
 const mockUserAccountData = {
   username: 'john.doe',
@@ -66,178 +50,6 @@ const mockEmptyUserData = {
   languageProficiencies: [],
   socialLinks: [],
 };
-
-describe('useValidateUserPermissions', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('returns allowed true when permissions are valid', async () => {
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockResolvedValueOnce({ data: mockValidPermissions }),
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissions(permissions), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.data?.[0].allowed).toBe(true));
-
-    expect(getAuthenticatedHttpClient).toHaveBeenCalled();
-  });
-
-  it('returns allowed false when permissions are invalid', async () => {
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockResolvedValue({ data: mockInvalidPermissions }),
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissions(permissions), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.data?.[0].allowed).toBe(false));
-
-    expect(getAuthenticatedHttpClient).toHaveBeenCalled();
-  });
-
-  it('handles error when the API call fails', async () => {
-    const mockError = new Error('API Error');
-
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockRejectedValue(new Error('API Error')),
-    });
-
-    try {
-      act(() => {
-        renderHook(() => useValidateUserPermissions(permissions), {
-          wrapper: createWrapper(),
-        });
-      });
-    } catch (error) {
-      expect(error).toEqual(mockError); // Check for the expected error
-    }
-  });
-});
-
-describe('useValidateUserPermissionsNonSuspense', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('returns allowed true when permissions are valid', async () => {
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockResolvedValueOnce({ data: mockValidPermissions }),
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissionsNonSuspense(permissions), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.data?.[0].allowed).toBe(true));
-
-    expect(getAuthenticatedHttpClient).toHaveBeenCalled();
-  });
-
-  it('returns allowed false when permissions are invalid', async () => {
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockResolvedValue({ data: mockInvalidPermissions }),
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissionsNonSuspense(permissions), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.data?.[0].allowed).toBe(false));
-
-    expect(getAuthenticatedHttpClient).toHaveBeenCalled();
-  });
-
-  it('handles error when the API call fails', async () => {
-    const mockError = new Error('API Error');
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockRejectedValueOnce(mockError),
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissionsNonSuspense(permissions), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(result.current.error).toEqual(mockError);
-    expect(result.current.data).toBeUndefined();
-  });
-
-  it('starts with loading state', () => {
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockImplementation(() => new Promise(() => {})),
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissionsNonSuspense(permissions), {
-      wrapper: createWrapper(),
-    });
-
-    expect(result.current.isPending).toBe(true);
-    expect(result.current.data).toBeUndefined();
-  });
-
-  it('handles empty permissions array', async () => {
-    const { result } = renderHook(() => useValidateUserPermissionsNonSuspense([]), {
-      wrapper: createWrapper(),
-    });
-
-    expect(result.current.data).toBeUndefined();
-  });
-
-  it('does not retry on failure', async () => {
-    const mockPost = jest.fn().mockRejectedValue(new Error('Network Error'));
-    mockHttpClient().mockReturnValue({
-      post: mockPost,
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissionsNonSuspense(permissions), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(mockPost).toHaveBeenCalledTimes(1);
-  });
-
-  it('handles multiple permissions validation', async () => {
-    const multiplePermissions = [
-      {
-        action: 'act:read',
-        object: 'lib:test-lib',
-        scope: 'org:OpenedX',
-      },
-      {
-        action: 'act:write',
-        object: 'course:test-course',
-        scope: 'org:OpenedX',
-      },
-    ];
-
-    const multipleValidPermissions = [
-      { action: 'act:read', object: 'lib:test-lib', allowed: true },
-      { action: 'act:write', object: 'course:test-course', allowed: false },
-    ];
-
-    mockHttpClient().mockReturnValue({
-      post: jest.fn().mockResolvedValueOnce({ data: multipleValidPermissions }),
-    });
-
-    const { result } = renderHook(() => useValidateUserPermissionsNonSuspense(multiplePermissions), {
-      wrapper: createWrapper(),
-    });
-
-    await waitFor(() => {
-      expect(result.current.data).toHaveLength(2);
-      expect(result.current.data?.[0].allowed).toBe(true);
-      expect(result.current.data?.[1].allowed).toBe(false);
-    });
-  });
-});
 
 describe('useUserAccount', () => {
   beforeEach(() => {

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useValidateUserPermissions } from '@src/data/hooks';
+import { usePermissions } from '@openedx/frontend-base';
 import {
   getOrgAggregateScopeKey, getPlatformAggregateScopeKey, MANAGE_TEAM_ACTIONS,
 } from '@src/authz-module/constants';
@@ -12,6 +12,7 @@ interface UseScopePermissionsParams {
 interface UseScopePermissionsResult {
   hasPlatformPermission: boolean;
   orgHasPermission: Record<string, boolean>;
+  isLoading: boolean;
 }
 
 const useScopePermissions = ({
@@ -20,52 +21,43 @@ const useScopePermissions = ({
 }: UseScopePermissionsParams): UseScopePermissionsResult => {
   // Validate the platform-wide aggregate (course-v1:* / lib:*) and one org-level
   // aggregate (course-v1:Org+* / lib:Org:*) per org in a single request; `action`
-  // is the same for every scope.
-
-  // 1. Build the API request payload
-  const permissionRequests = useMemo(() => {
-    if (!scopeType) return [];
+  // is the same for every scope. The query is keyed by scope, so each answer is
+  // read back under its scope.
+  const permissionsQuery = useMemo(() => {
+    if (!scopeType) return {};
 
     const action = MANAGE_TEAM_ACTIONS[scopeType];
+    const scopes = [
+      getPlatformAggregateScopeKey(scopeType),
+      ...orderedOrgs.map((org) => getOrgAggregateScopeKey(scopeType, org)),
+    ];
 
-    const platformRequest = { action, scope: getPlatformAggregateScopeKey(scopeType) };
-    const orgRequests = orderedOrgs.map((org) => ({
-      action,
-      scope: getOrgAggregateScopeKey(scopeType, org),
-    }));
-
-    return [platformRequest, ...orgRequests];
+    return Object.fromEntries(scopes.map((scope) => [scope, { action, scope }]));
   }, [orderedOrgs, scopeType]);
 
-  const { data: perms } = useValidateUserPermissions(permissionRequests);
+  // Authz checks are always enabled in the admin console.
+  const permissions = usePermissions(permissionsQuery, true);
+  // Joined because `usePermissions` returns a new object on every render, and a string keeps the
+  // org map below stable while the answer does not change.
+  const allowedScopesKey = Object.keys(permissionsQuery)
+    .filter((scope) => permissions[scope] === true)
+    .join('\n');
 
-  // 2. Create a lightweight index for fast lookups
-  // Indexed by the `scope` the API echoes back on each result.
-  const allowedByScope = useMemo(() => {
-    const byScope: Record<string, boolean> = Object.create(null);
-    perms?.forEach(({ scope, allowed }) => {
-      if (scope !== undefined) byScope[scope] = allowed;
-    });
-    return byScope;
-  }, [perms]);
-
-  // 3. Extract platform-wide permission
   const hasPlatformPermission = !!scopeType
-    && (allowedByScope[getPlatformAggregateScopeKey(scopeType)] ?? false);
+    && permissions[getPlatformAggregateScopeKey(scopeType)] === true;
 
-  // 4. Map permissions back to the requested Orgs
   const orgHasPermission = useMemo(() => {
+    const allowedScopes = new Set(allowedScopesKey.split('\n'));
     const result: Record<string, boolean> = {};
     if (scopeType) {
       orderedOrgs.forEach((org) => {
-        const scope = getOrgAggregateScopeKey(scopeType, org);
-        result[org] = allowedByScope[scope] ?? false;
+        result[org] = allowedScopes.has(getOrgAggregateScopeKey(scopeType, org));
       });
     }
     return result;
-  }, [orderedOrgs, scopeType, allowedByScope]);
+  }, [orderedOrgs, scopeType, allowedScopesKey]);
 
-  return { hasPlatformPermission, orgHasPermission };
+  return { hasPlatformPermission, orgHasPermission, isLoading: permissions.isLoading };
 };
 
 export default useScopePermissions;

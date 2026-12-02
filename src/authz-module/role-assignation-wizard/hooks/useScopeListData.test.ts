@@ -51,6 +51,7 @@ describe('useScopeListData', () => {
     mockUseScopePermissions.mockReturnValue({
       hasPlatformPermission: false,
       orgHasPermission: { org1: true, org2: true },
+      isLoading: false,
     });
     mockUseCourseAuthoringFlag.mockReturnValue({
       isCourseAuthoringEnabled: true,
@@ -295,6 +296,24 @@ describe('useScopeListData', () => {
     it('passes through loading state from useScopes', () => {
       mockUseScopes.mockReturnValue(makeScopesHook({ isLoading: true }));
       mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.LIBRARY,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.queryState.isLoading).toBe(true);
+    });
+
+    it('is loading while the scope permissions are loading', () => {
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseScopePermissions.mockReturnValue({
+        hasPlatformPermission: false,
+        orgHasPermission: {},
+        isLoading: true,
+      });
 
       const { result } = renderHook(() => useScopeListData({
         scopeType: SCOPE_TYPES.LIBRARY,
