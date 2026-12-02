@@ -146,6 +146,11 @@ const messages = defineMessages({
     defaultMessage: 'Next',
     description: 'Button that moves the create custom role wizard to the permissions step',
   },
+  'authz.roles.create.wizard.button.next.pending': {
+    id: 'authz.roles.create.wizard.button.next.pending',
+    defaultMessage: 'Validating...',
+    description: 'Next button label while the create custom role wizard checks the role name',
+  },
   'authz.roles.create.wizard.button.back': {
     id: 'authz.roles.create.wizard.button.back',
     defaultMessage: 'Back',

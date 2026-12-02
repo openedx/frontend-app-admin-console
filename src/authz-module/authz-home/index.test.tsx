@@ -10,8 +10,15 @@ import { CustomErrors } from '@src/constants';
 import { getAuthenticatedUser, usePermissions } from '@openedx/frontend-base';
 import { SCOPE_TYPES } from '@src/authz-module/constants';
 import baseMessages from '@src/authz-module/messages';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 import AuthzHome from './index';
 import messages from './messages';
+
+jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
+  useCanManageRoles: jest.fn(),
+}));
+
+const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
@@ -85,6 +92,7 @@ describe('AuthzHome', () => {
     (getAuthenticatedUser as jest.Mock).mockReturnValue({ administrator: true });
     mockAuthzCatalog();
     mockViewTeamPermissions({ isCourseViewAllowed: true, isLibraryViewAllowed: true, isLoading: false });
+    mockUseCanManageRoles.mockReturnValue(true);
     (useTeamMembersAssignments as jest.Mock).mockReturnValue(emptyResponse);
     (useOrgs as jest.Mock).mockReturnValue(emptyResponse);
     (useScopes as jest.Mock).mockReturnValue(emptyScopesResponse);
@@ -173,41 +181,29 @@ describe('AuthzHome', () => {
     expect(teamTab.getByText('Actions')).toBeInTheDocument();
   });
 
-  it('outlines the assign role button only while the roles and permissions tab is active', async () => {
+  it('shows the assign role button', async () => {
     (usePermissions as jest.Mock).mockReturnValue({
       [SCOPE_TYPES.COURSE]: false, [SCOPE_TYPES.LIBRARY]: true, isLoading: false,
     });
-    const user = userEvent.setup();
     renderAuthzHome();
     const assignRoleButton = () => screen.getByRole('button', {
       name: baseMessages['authz.management.assign.role.title'].defaultMessage,
     });
 
     expect(assignRoleButton()).toHaveClass('btn-primary');
-
-    await user.click(screen.getByRole('tab', { name: messages['authz.tabs.permissionsRoles'].defaultMessage }));
-    expect(assignRoleButton()).toHaveClass('btn-outline-primary');
-
-    await user.click(screen.getByRole('tab', { name: messages['authz.tabs.team'].defaultMessage }));
-    expect(assignRoleButton()).toHaveClass('btn-primary');
   });
 
-  it('shows the create custom role button only on the roles and permissions tab', async () => {
-    const user = userEvent.setup();
+  it('shows the create custom role button only to the users allowed', async () => {
+    mockUseCanManageRoles.mockReturnValue(true);
     renderAuthzHome();
     const createCustomRoleButton = () => screen.queryByRole('button', { name: 'Create Custom Role' });
 
-    expect(createCustomRoleButton()).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: messages['authz.tabs.permissionsRoles'].defaultMessage }));
     expect(createCustomRoleButton()).toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: messages['authz.tabs.team'].defaultMessage }));
-    expect(createCustomRoleButton()).not.toBeInTheDocument();
   });
+
   it('hides the create custom role button from non-staff users', async () => {
     const user = userEvent.setup();
-    (getAuthenticatedUser as jest.Mock).mockReturnValue({ administrator: false });
+    mockUseCanManageRoles.mockReturnValue(false);
     renderAuthzHome();
     await user.click(screen.getByRole('tab', { name: messages['authz.tabs.permissionsRoles'].defaultMessage }));
     expect(screen.queryByRole('button', { name: 'Create Custom Role' })).not.toBeInTheDocument();

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { getAuthenticatedUser, useIntl } from '@openedx/frontend-base';
+import { useState } from 'react';
+import { useIntl } from '@openedx/frontend-base';
 import { Tab, Tabs } from '@openedx/paragon';
 import { PersonAdd } from '@openedx/paragon/icons';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -12,6 +12,7 @@ import { RolesPermissionsTable, CreateCustomRole } from '@src/authz-module/roles
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
 
 import messages from './messages';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 
 type AuthzHomeTab = 'team' | 'permissionsRoles';
 
@@ -27,9 +28,7 @@ const AuthzHome = () => {
   */
   const presetScope = searchParams.get('scope')?.replace(/\s/g, '+') || undefined;
 
-  const showCreateCustomRole = useMemo(() => {
-    return (getAuthenticatedUser()?.administrator || getAuthenticatedUser()?.superuser) ? activeTab === 'permissionsRoles' : false;
-  }, [activeTab]);
+  const showCreateCustomRole = useCanManageRoles();
 
   const pageTitle = intl.formatMessage(messages['authz.manage.page.title']);
 
@@ -58,8 +57,8 @@ const AuthzHome = () => {
     <AuthZLayout
       pageTitle={pageTitle}
       actions={[
-        <AddRoleButton key="add-role-button" iconBefore={PersonAdd} variant={showCreateCustomRole ? 'outline-primary' : 'primary'} />,
         ...(showCreateCustomRole ? [<CreateCustomRole key="create-custom-role" />] : []),
+        <AddRoleButton key="add-role-button" iconBefore={PersonAdd} variant="primary" />
       ]}
     >
       <Tabs

@@ -212,6 +212,12 @@ describe('CreateCustomRole', () => {
       expect(await screen.findByRole('group', { name: 'Step 2 of 2: Permissions' })).toBeInTheDocument();
     });
 
+    it('shows Next as pending while the name is being checked', async () => {
+      (useValidateRoleName as jest.Mock).mockReturnValue({ mutateAsync: mockValidateRoleName, isPending: true });
+      await openWizard();
+      expect(screen.getByRole('button', { name: /Validating/ })).toHaveAttribute('aria-disabled', 'true');
+    });
+
     it.each([
       ['taken', 'A role with this name already exists. Enter a different role name.'],
       ['invalid', 'This role name is not valid. Enter a different role name.'],

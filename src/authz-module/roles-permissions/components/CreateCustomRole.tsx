@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useIntl } from '@openedx/frontend-base';
-import { Button, FullscreenModal, Stepper } from '@openedx/paragon';
-import { Add } from '@openedx/paragon/icons';
+import {
+  Button, FullscreenModal, Icon, StatefulButton, Stepper,
+} from '@openedx/paragon';
+import { Add, SpinnerSimple } from '@openedx/paragon/icons';
 import { useAuthzCatalog } from '@src/authz-module/catalog';
 import type { ScopeCatalog } from '@src/authz-module/catalog';
 import { EMPTY_CUSTOM_ROLE_DRAFT, START_FROM, getCustomRoleSeed } from '../customRoleDraft';
@@ -116,7 +118,7 @@ export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps)
       return;
     }
     try {
-      const result = await validateRoleName(effectiveDraft.name);
+      const result = await validateRoleName(effectiveDraft.name?.trim());
       if (!result.available) {
         setNameCheckError(result.reason === 'invalid' ? 'invalid' : 'taken');
         setFocusRequest((count) => count + 1);
@@ -150,14 +152,18 @@ export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps)
               </Button>
               <Stepper.ActionRow.Spacer />
               {/* aria-disabled, not disabled, so Next stays focusable and can say what is missing. */}
-              <Button
+              <StatefulButton
+                labels={{
+                  default: formatMessage(messages['authz.roles.create.wizard.button.next']),
+                  pending: formatMessage(messages['authz.roles.create.wizard.button.next.pending']),
+                }}
+                icons={{ pending: <Icon src={SpinnerSimple} /> }}
+                state={isCheckingName ? 'pending' : 'default'}
                 onClick={handleNext}
                 className={isNextDisabled ? 'disabled' : undefined}
                 aria-disabled={isNextDisabled}
                 aria-describedby={nextBlocker ? nextHintId : undefined}
-              >
-                {formatMessage(messages['authz.roles.create.wizard.button.next'])}
-              </Button>
+              />
               {nextBlocker && (
                 <span id={nextHintId} className="sr-only">
                   {formatMessage(messages[`authz.roles.create.wizard.button.next.hint.${nextBlocker}`])}
@@ -226,7 +232,7 @@ const CreateCustomRole = () => {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   return (
     <>
-      <Button size="sm" iconBefore={Add} onClick={() => setIsWizardOpen(true)}>
+      <Button size="sm" iconBefore={Add} onClick={() => setIsWizardOpen(true)} variant="outline-primary">
         {formatMessage(messages['authz.roles.create.button'])}
       </Button>
       {isWizardOpen && <CreateCustomRoleWizard onClose={() => setIsWizardOpen(false)} />}
