@@ -534,6 +534,30 @@ describe('DefineApplicationScopeStep', () => {
       expect(fetchNextPage).toHaveBeenCalled();
     });
 
+    it('loads more scopes once the permission check finishes after the first page', () => {
+      const fetchNextPage = jest.fn();
+      (useScopes as jest.Mock).mockReturnValue(
+        makeScopesHook({ hasNextPage: true, fetchNextPage }),
+      );
+      (useScopePermissions as jest.Mock).mockReturnValue({
+        hasPlatformPermission: false, orgHasPermission: {}, isLoading: true,
+      });
+      let intersectionCallback: ((entries: IntersectionObserverEntry[]) => void) | undefined;
+      (window.IntersectionObserver as jest.Mock).mockImplementation((cb) => {
+        intersectionCallback = cb;
+        return { observe: mockObserve, disconnect: mockDisconnect, unobserve: jest.fn() };
+      });
+
+      const { rerender } = renderComponent();
+      (useScopePermissions as jest.Mock).mockReturnValue({
+        hasPlatformPermission: false, orgHasPermission: {}, isLoading: false,
+      });
+      rerender(<DefineApplicationScopeStep {...defaultProps} />);
+
+      intersectionCallback?.([{ isIntersecting: true } as IntersectionObserverEntry]);
+      expect(fetchNextPage).toHaveBeenCalled();
+    });
+
     it('does not call fetchNextPage when hasNextPage is false', () => {
       const fetchNextPage = jest.fn();
       (useScopes as jest.Mock).mockReturnValue(
