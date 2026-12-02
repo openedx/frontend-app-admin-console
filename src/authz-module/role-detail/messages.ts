@@ -86,6 +86,56 @@ const messages = defineMessages({
     defaultMessage: 'No users assigned to this role',
     description: 'Message displayed when the members table is empty',
   },
+  'authz.tabs.permissionsRoles.courses.alert.title': {
+    id: 'authz.tabs.permissionsRoles.courses.alert.title',
+    defaultMessage: 'Course Roles',
+    description: 'Libraries AuthZ title for the course roles alert',
+  },
+  'authz.tabs.permissionsRoles.courses.tab': {
+    id: 'authz.tabs.permissionsRoles.courses.tab',
+    defaultMessage: 'Courses',
+    description: 'Libraries AuthZ title for the course roles tab',
+  },
+  'authz.tabs.permissionsRoles.libraries.tab': {
+    id: 'authz.tabs.permissionsRoles.libraries.tab',
+    defaultMessage: 'Libraries',
+    description: 'Libraries AuthZ title for the libraries roles tab',
+  },
+  'authz.tabs.permissionsRoles.libraries.tab.title': {
+    id: 'authz.tabs.permissionsRoles.libraries.tab.title',
+    defaultMessage: 'Library Roles',
+    description: 'Libraries AuthZ title for the library roles table',
+  },
+  'authz.tabs.permissionsRoles.courses.tab.title': {
+    id: 'authz.tabs.permissionsRoles.courses.tab.title',
+    defaultMessage: 'Course Roles',
+    description: 'Libraries AuthZ title for the course roles table',
+  },
+  'authz.tabs.permissionsRoles.courses.alert.note': {
+    id: 'authz.tabs.permissionsRoles.courses.alert.note',
+    defaultMessage: 'Note:',
+    description: 'Libraries AuthZ note for the course roles alert',
+  },
+  'authz.tabs.permissionsRoles.courses.alert.description': {
+    id: 'authz.tabs.permissionsRoles.courses.alert.description',
+    defaultMessage: 'This list shows the permissions currently available in Authoring Studio. Some roles may grant additional permissions managed outside this interface.',
+    description: 'Libraries AuthZ description for the course roles alert',
+  },
+  'authz.tabs.permissionsRoles.courses.alert.link': {
+    id: 'authz.tabs.permissionsRoles.courses.alert.link',
+    defaultMessage: 'See full documentation',
+    description: 'Libraries AuthZ link for the course roles alert',
+  },
+  'authz.tabs.permissionsRoles.loading': {
+    id: 'authz.tabs.permissionsRoles.loading',
+    defaultMessage: 'Loading roles and permissions',
+    description: 'Libraries AuthZ screen reader text while the roles and permissions are loading',
+  },
+  'authz.tabs.roleComparison.error': {
+    id: 'authz.tabs.roleComparison.error',
+    defaultMessage: 'The roles and permissions could not be loaded. Please try again later.',
+    description: 'Libraries AuthZ message shown when the roles and permissions fail to load',
+  },
 });
 
 export default messages;

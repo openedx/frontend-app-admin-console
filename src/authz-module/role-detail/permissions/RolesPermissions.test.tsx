@@ -9,7 +9,7 @@ jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
 }));
 
-jest.mock('../components/AnchorButton', () => function MockAnchorButton() {
+jest.mock('@src/authz-module/components/AnchorButton', () => function MockAnchorButton() {
   return <div data-testid="anchor-button" />;
 });
 
@@ -69,6 +69,14 @@ describe('RolesPermissions', () => {
     await user.click(screen.getByRole('button', { name: 'Libraries' }));
 
     expect(screen.queryByText('See full documentation')).not.toBeInTheDocument();
+  });
+
+  it('shows only the given scope type, without the buttons to switch', async () => {
+    renderWithAllProviders(<RolesPermissions scopeType={SCOPE_TYPES.LIBRARY} />);
+    expect(await screen.findByRole('columnheader', { name: 'Library Roles' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Courses' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Libraries' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Course Roles' })).not.toBeInTheDocument();
   });
 
   it('shows a loading indicator while the catalog loads', () => {
