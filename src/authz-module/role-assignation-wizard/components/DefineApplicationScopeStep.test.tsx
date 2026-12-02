@@ -1,6 +1,7 @@
 import { screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWrapper } from '@src/testUtils';
+import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import { getAuthenticatedUser } from '@openedx/frontend-base';
 import { SCOPE_TYPES } from '@src/authz-module/constants';
 import DefineApplicationScopeStep from './DefineApplicationScopeStep';
@@ -77,7 +78,9 @@ const defaultProps = {
 };
 
 const renderComponent = (props = {}) => renderWrapper(
-  <DefineApplicationScopeStep {...defaultProps} {...props} />,
+  <ToastManagerProvider>
+    <DefineApplicationScopeStep {...defaultProps} {...props} />
+  </ToastManagerProvider>,
 );
 
 describe('DefineApplicationScopeStep', () => {
@@ -146,7 +149,7 @@ describe('DefineApplicationScopeStep', () => {
   });
 
   describe('Empty state', () => {
-    it('shows "No scopes found." when there are no results and no organizations', () => {
+    it('shows "No scopes found.", without an error alert, when there are no results and no organizations', () => {
       (useOrgs as jest.Mock).mockReturnValue({ data: { results: [] } });
       (useScopePermissions as jest.Mock).mockReturnValue({
         hasPlatformPermission: false,
@@ -154,6 +157,7 @@ describe('DefineApplicationScopeStep', () => {
       });
       renderComponent();
       expect(screen.getByText('No scopes found.')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 
@@ -456,6 +460,84 @@ describe('DefineApplicationScopeStep', () => {
     });
   });
 
+  describe('Failed scope list request', () => {
+    const serviceUnavailable = { customAttributes: { httpErrorStatus: 503 } };
+
+    it('shows only the server error alert, without the list, and reloads it on retry when the list fails to load', async () => {
+      const refetch = jest.fn();
+      (useScopes as jest.Mock).mockReturnValue(makeScopesHook({
+        data: undefined, isError: true, error: serviceUnavailable, refetch,
+      }));
+      renderComponent();
+
+      expect(screen.getByRole('alert')).toHaveTextContent('The service is temporarily unavailable.');
+      expect(screen.queryByText('Org: Organization One')).not.toBeInTheDocument();
+      expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+      expect(screen.queryByText('No scopes found.')).not.toBeInTheDocument();
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the loaded scopes and retries only the next page when loading more fails', async () => {
+      const refetch = jest.fn();
+      const fetchNextPage = jest.fn();
+      (useScopes as jest.Mock).mockReturnValue(makeScopesHook({
+        data: {
+          pages: [{
+            results: [{ externalKey: 'lib:org1/lib1', displayName: 'Library One', org: { id: 1, name: 'org1', shortName: 'org1' } }],
+            count: 2,
+            next: 'http://localhost/api/scopes/?page=2',
+            previous: null,
+          }],
+        },
+        hasNextPage: true,
+        isError: true,
+        isFetchNextPageError: true,
+        error: serviceUnavailable,
+        refetch,
+        fetchNextPage,
+      }));
+      renderComponent();
+
+      expect(screen.getByLabelText('Library One')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('The service is temporarily unavailable.');
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(fetchNextPage).toHaveBeenCalledTimes(1);
+      expect(refetch).not.toHaveBeenCalled();
+    });
+
+    it('hides the alert once a retry loads the list', async () => {
+      const refetch = jest.fn(() => {
+        (useScopes as jest.Mock).mockReturnValue(makeScopesHook());
+      });
+      (useScopes as jest.Mock).mockReturnValue(makeScopesHook({
+        data: undefined, isError: true, error: serviceUnavailable, refetch,
+      }));
+      const { rerender } = renderComponent();
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+      rerender(
+        <ToastManagerProvider>
+          <DefineApplicationScopeStep {...defaultProps} />
+        </ToastManagerProvider>,
+      );
+
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+      expect(screen.queryByText('The service is temporarily unavailable.')).not.toBeInTheDocument();
+    });
+
+    it('shows the default error message when the failure has no known status', () => {
+      (useScopes as jest.Mock).mockReturnValue(makeScopesHook({
+        data: undefined, isError: true, error: new Error('Network error'), refetch: jest.fn(),
+      }));
+      renderComponent();
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong on our end.');
+    });
+  });
+
   describe('Reported assignment failures', () => {
     const errors = ['alice already has this role in lib:org1/lib1'];
 
@@ -552,7 +634,11 @@ describe('DefineApplicationScopeStep', () => {
       (useScopePermissions as jest.Mock).mockReturnValue({
         hasPlatformPermission: false, orgHasPermission: {}, isLoading: false,
       });
-      rerender(<DefineApplicationScopeStep {...defaultProps} />);
+      rerender(
+        <ToastManagerProvider>
+          <DefineApplicationScopeStep {...defaultProps} />
+        </ToastManagerProvider>,
+      );
 
       intersectionCallback?.([{ isIntersecting: true } as IntersectionObserverEntry]);
       expect(fetchNextPage).toHaveBeenCalled();
