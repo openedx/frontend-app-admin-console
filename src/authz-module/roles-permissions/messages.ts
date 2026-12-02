@@ -101,6 +101,11 @@ const messages = defineMessages({
     defaultMessage: 'Assign role',
     description: 'Menu item that assigns a role to users',
   },
+  'authz.roles.table.action.delete': {
+    id: 'authz.roles.table.action.delete',
+    defaultMessage: 'Delete',
+    description: 'Menu item that deletes a custom role',
+  },
   'authz.roles.table.empty': {
     id: 'authz.roles.table.empty',
     defaultMessage: 'No roles found.',

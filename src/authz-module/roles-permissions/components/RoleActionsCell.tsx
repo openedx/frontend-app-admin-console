@@ -1,4 +1,5 @@
 import { useIntl } from '@openedx/frontend-base';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Dropdown, Icon, IconButton, Stack,
@@ -10,6 +11,7 @@ import messages from '@src/authz-module/roles-permissions/messages';
 import { useRoleAssignment } from '@src/authz-module/roles-permissions/RoleAssignmentContext';
 import type { RoleCellProps } from '@src/authz-module/roles-permissions/types';
 import { buildRoleDetailPath } from '@src/authz-module/constants';
+import DeleteRoleModal from '@src/authz-module/components/DeleteRoleModal';
 import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 
 /**
@@ -21,6 +23,8 @@ import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
  * Each label names the role, since react-bootstrap names the menu after its toggle and a screen
  * reader user moving through the table must tell the rows apart.
  *
+ * "Delete" is for custom roles and users who can manage roles; it opens a confirmation modal.
+ *
  * TODO: the view (eye), edit (pencil) and "Duplicate" actions render without handlers; they
  * will be wired in a follow-up ticket.
  */
@@ -29,8 +33,10 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
   const navigate = useNavigate();
   const { canAssignRole, assignRole } = useRoleAssignment();
   const canManageRoles = useCanManageRoles();
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   // The button still opens the role, so users who cannot edit it get the view action instead.
   const isEditable = isCustomRole(row.original) && canManageRoles;
+  const canDelete = isCustomRole(row.original) && canManageRoles;
   const labelValues = { role: row.original.displayName };
 
   const handleViewEditRole = () => {
@@ -66,8 +72,20 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
               {formatMessage(messages['authz.roles.table.action.assign'])}
             </Dropdown.Item>
           )}
+          {canDelete && (
+            <Dropdown.Item as="button" className="px-4 py-2" onClick={() => setIsDeleteOpen(true)}>
+              {formatMessage(messages['authz.roles.table.action.delete'])}
+            </Dropdown.Item>
+          )}
         </Dropdown.Menu>
       </Dropdown>
+      {canDelete && (
+        <DeleteRoleModal
+          isOpen={isDeleteOpen}
+          role={row.original}
+          close={() => setIsDeleteOpen(false)}
+        />
+      )}
     </Stack>
   );
 };
