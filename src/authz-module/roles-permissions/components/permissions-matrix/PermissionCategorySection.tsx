@@ -22,6 +22,8 @@ interface PermissionCategorySectionProps {
   getRequiredByNames: (permissionId: string) => string[] | undefined;
   onTogglePermission: (permissionId: string) => void;
   onSetAll: (isOn: boolean) => void;
+  /** Hides Select all and the switches, for roles whose permissions can't change. */
+  isReadOnly: boolean;
 }
 
 /**
@@ -30,7 +32,7 @@ interface PermissionCategorySectionProps {
  */
 const PermissionCategorySection = ({
   title, icon, visiblePermissions, selectedCount, totalCount, isOpen, onToggleOpen,
-  isToggleDisabled, isPermissionOn, isPermissionChosen, getRequiredByNames, onTogglePermission, onSetAll,
+  isToggleDisabled, isPermissionOn, isPermissionChosen, getRequiredByNames, onTogglePermission, onSetAll, isReadOnly,
 }: PermissionCategorySectionProps) => {
   const { formatMessage } = useIntl();
   const bodyId = useId();
@@ -67,18 +69,20 @@ const PermissionCategorySection = ({
             selected: selectedCount, total: totalCount,
           })}
         </span>
-        <Button
-          size="sm"
-          variant="tertiary"
-          className="rounded-pill border border-primary-200 bg-primary-100 text-info-600 font-weight-bold"
-          onClick={() => onSetAll(!isAllOn)}
-          aria-label={formatMessage(
-            messages[`authz.roles.create.wizard.permissions.category.${isAllOn ? 'deselectAll' : 'selectAll'}.label`],
-            { category: title },
-          )}
-        >
-          {formatMessage(messages[`authz.roles.create.wizard.permissions.category.${isAllOn ? 'deselectAll' : 'selectAll'}`])}
-        </Button>
+        {!isReadOnly && (
+          <Button
+            size="sm"
+            variant="tertiary"
+            className="rounded-pill border border-primary-200 bg-primary-100 text-info-600 font-weight-bold"
+            onClick={() => onSetAll(!isAllOn)}
+            aria-label={formatMessage(
+              messages[`authz.roles.create.wizard.permissions.category.${isAllOn ? 'deselectAll' : 'selectAll'}.label`],
+              { category: title },
+            )}
+          >
+            {formatMessage(messages[`authz.roles.create.wizard.permissions.category.${isAllOn ? 'deselectAll' : 'selectAll'}`])}
+          </Button>
+        )}
       </div>
       <Collapsible.Body id={bodyId}>
         {visiblePermissions.map((permission) => (
@@ -89,6 +93,7 @@ const PermissionCategorySection = ({
             isChosen={isPermissionChosen(permission.id)}
             requiredByNames={getRequiredByNames(permission.id)}
             onToggle={() => onTogglePermission(permission.id)}
+            isReadOnly={isReadOnly}
           />
         ))}
       </Collapsible.Body>

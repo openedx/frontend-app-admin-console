@@ -10,6 +10,7 @@ interface PermissionRowProps {
   isChosen: boolean;
   requiredByNames?: string[];
   onToggle: () => void;
+  isReadOnly?: boolean;
 }
 
 /**
@@ -19,19 +20,22 @@ interface PermissionRowProps {
  * switched off again with the permission that needs it.
  */
 const PermissionRow = ({
-  permission, isOn, isChosen, requiredByNames, onToggle,
+  permission, isOn, isChosen, requiredByNames, onToggle, isReadOnly = false,
 }: PermissionRowProps) => {
   const { formatMessage, formatList } = useIntl();
   const idPrefix = useId();
   const descriptionId = `${idPrefix}-description`;
   const lockId = `${idPrefix}-lock`;
-  const isLocked = !!requiredByNames?.length;
+  // Nothing moves in a read-only row, so there is no lock to explain.
+  const isLocked = !isReadOnly && !!requiredByNames?.length;
 
   return (
     <div className="permission-row d-flex align-items-center justify-content-between border-top border-light-400 px-3 py-2">
       <div className="pr-4">
         <div className="d-flex align-items-center flex-wrap">
-          <label htmlFor={idPrefix} className="small mb-0">{permission.displayName}</label>
+          {isReadOnly
+            ? <span className="small mb-0 d-block">{permission.displayName}</span>
+            : <label htmlFor={idPrefix} className="small mb-0 d-block">{permission.displayName}</label>}
           {isLocked && (
             <span id={lockId} className="x-small bg-warning-100 text-warning-700 rounded-sm px-2 ml-2">
               {formatMessage(messages[`authz.roles.create.wizard.permissions.row.${isChosen ? 'requiredBy' : 'autoEnabled'}`], {
@@ -44,14 +48,16 @@ const PermissionRow = ({
           <p id={descriptionId} className="x-small text-gray-500 mb-0">{permission.description}</p>
         )}
       </div>
-      <Form.Switch
-        id={idPrefix}
-        checked={isOn}
-        disabled={isLocked}
-        onChange={onToggle}
-        aria-describedby={[permission.description ? descriptionId : null, isLocked ? lockId : null]
-          .filter(Boolean).join(' ') || undefined}
-      />
+      {!isReadOnly && (
+        <Form.Switch
+          id={idPrefix}
+          checked={isOn}
+          disabled={isLocked}
+          onChange={onToggle}
+          aria-describedby={[permission.description ? descriptionId : null, isLocked ? lockId : null]
+            .filter(Boolean).join(' ') || undefined}
+        />
+      )}
     </div>
   );
 };

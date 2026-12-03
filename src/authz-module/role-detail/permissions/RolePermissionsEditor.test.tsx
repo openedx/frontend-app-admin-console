@@ -109,6 +109,26 @@ describe('RolePermissionsEditor', () => {
     expect(screen.queryByText('Permissions matrix')).not.toBeInTheDocument();
   });
 
+  it('shows a standard role permissions without switches or Select all, so they cannot change', async () => {
+    const standardRole = { ...role, definitionKind: 'static' as const };
+    mockAuthzCatalog({ catalog: { ...authzCatalog, roles: [...authzCatalog.roles, standardRole] } });
+    const user = userEvent.setup();
+    renderWithAllProviders(<ToastManagerProvider><RolePermissionsEditor role={standardRole} /></ToastManagerProvider>);
+    await user.click(screen.getByRole('button', { name: /expand all/i }));
+    expect(screen.getByText('content_libraries.view_library')).toBeInTheDocument();
+    expect(screen.queryByText('content_libraries.manage_library_team')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(changesTitle)).not.toBeInTheDocument();
+  });
+
+  it('renders nothing for a role without a scope type', () => {
+    renderWithAllProviders(
+      <ToastManagerProvider><RolePermissionsEditor role={{ ...role, scopeTypes: [] }} /></ToastManagerProvider>,
+    );
+    expect(screen.queryByText('Permissions matrix')).not.toBeInTheDocument();
+  });
+
   describe('Save changes', () => {
     it('sends every permission now granted to PATCH /api/authz/v1/roles/<role_id>/', async () => {
       const patch = jest.fn().mockResolvedValue({ data: { role: role.role, display_name: role.displayName } });
@@ -168,6 +188,27 @@ describe('RolePermissionsEditor', () => {
       expect(patch).toHaveBeenCalledTimes(2);
       expect(patch.mock.calls[1][1]).toEqual(patch.mock.calls[0][1]);
       expect(await screen.findByText(`The permissions of ${role.displayName} were updated.`)).toBeInTheDocument();
+    });
+
+    it('shows the usual error message with Retry when the failure has no status', async () => {
+      mockPatch(jest.fn().mockRejectedValue(new Error('Network Error')));
+      const user = renderContent();
+      await makeChange(user);
+      await user.click(saveButton());
+      expect(await screen.findByText('Something went wrong on our end.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    });
+
+    it('closes the error alert, keeping the changes', async () => {
+      const message = 'These permissions cannot be saved as they are. Check them, then try again.';
+      mockPatch(jest.fn().mockRejectedValue(buildHttpError(400)));
+      const user = renderContent();
+      await makeChange(user);
+      await user.click(saveButton());
+      await screen.findByText(message);
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+      expect(screen.queryByText(message)).not.toBeInTheDocument();
+      expect(screen.getByText(changesTitle)).toBeInTheDocument();
     });
 
     it('clears the error on Cancel', async () => {
