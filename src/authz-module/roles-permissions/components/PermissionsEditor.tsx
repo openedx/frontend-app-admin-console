@@ -15,13 +15,17 @@ interface PermissionsEditorProps {
   categories: Category[];
   permissions: Permission[];
   selection: PermissionSelection;
+  /** Lists only the granted permissions, without switches or Select all, for roles that can't change. */
+  isReadOnly?: boolean;
 }
 
 /**
  * Second step of the create custom role wizard: the permissions of the role as a matrix of
  * collapsible categories, beside a summary of what is enabled.
  */
-const PermissionsEditor = ({ categories, permissions, selection }: PermissionsEditorProps) => {
+const PermissionsEditor = ({
+  categories, permissions, selection, isReadOnly = false,
+}: PermissionsEditorProps) => {
   const { formatMessage } = useIntl();
   const [search, setSearch] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -45,6 +49,8 @@ const PermissionsEditor = ({ categories, permissions, selection }: PermissionsEd
 
   const normalizedSearch = search.trim().toLowerCase();
   const matches = (permission: Permission) => {
+    // Without switches, a permission that isn't granted would read as if it were.
+    if (isReadOnly && !selection.effective.has(permission.id)) return false;
     return !normalizedSearch
       || `${permission.displayName} ${permission.description}`.toLowerCase().includes(normalizedSearch);
   };
@@ -107,6 +113,7 @@ const PermissionsEditor = ({ categories, permissions, selection }: PermissionsEd
                   ?.map((id) => permissionNames.get(id) ?? id)}
                 onTogglePermission={selection.toggle}
                 onSetAll={(isOn) => selection.setCategory(group.visiblePermissions.map(({ id }) => id), isOn)}
+                isReadOnly={isReadOnly}
               />
             );
           })}

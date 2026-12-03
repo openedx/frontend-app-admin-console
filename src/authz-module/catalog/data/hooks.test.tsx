@@ -5,7 +5,7 @@ import { createQueryClientWrapper, mockHttpClient } from '@src/testUtils';
 import { SCOPE_TYPES, VIEW_TEAM_ACTIONS } from '@src/authz-module/constants';
 import { CATALOG_PAGE_SIZE } from '../constants';
 import {
-  invalidateAuthzCatalog, useAuthzCatalog, useCatalogRoles, useCreateCustomRole,
+  invalidateAuthzCatalog, useAuthzCatalog, useCatalogRoles, useCreateCustomRole, useUpdateCustomRolePermissions,
 } from './hooks';
 import type { RolesQueryParams } from './api';
 
@@ -470,6 +470,57 @@ describe('useCreateCustomRole', () => {
       await expect(result.current.mutateAsync(request)).rejects.toThrow('Conflict');
     });
 
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUpdateCustomRolePermissions', () => {
+  const request = { roleId: 'custom course/designer', permissions: ['courses.view_course'] };
+  const updatedRole = {
+    ...buildRole('custom course/designer', request.permissions, SCOPE_TYPES.COURSE),
+    definition_kind: 'user_defined',
+    user_count: 2,
+    updated_at: '2025-01-02T00:00:00Z',
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('patches only the permissions of the role, with its id encoded in the URL, and returns it camel-cased', async () => {
+    const patch = jest.fn().mockResolvedValue({ data: updatedRole });
+    mockHttpClient().mockReturnValue({ patch });
+    const { result } = renderHook(() => useUpdateCustomRolePermissions(), { wrapper: createQueryClientWrapper() });
+    let role;
+    await act(async () => {
+      role = await result.current.mutateAsync(request);
+    });
+    expect(patch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/authz\/v1\/roles\/custom%20course%2Fdesigner\/$/),
+      { permissions: ['courses.view_course'] },
+    );
+    expect(role).toMatchObject({ definitionKind: 'user_defined', userCount: 2, updatedAt: '2025-01-02T00:00:00Z' });
+  });
+
+  it('refreshes the catalog once the permissions are saved', async () => {
+    mockHttpClient().mockReturnValue({ patch: jest.fn().mockResolvedValue({ data: updatedRole }) });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useUpdateCustomRolePermissions(), { wrapper: createQueryClientWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync(request);
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [expect.any(String), 'authz', 'catalog'] });
+  });
+
+  it('leaves the catalog alone when the save is rejected', async () => {
+    mockHttpClient().mockReturnValue({ patch: jest.fn().mockRejectedValue(new Error('Bad Request')) });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useUpdateCustomRolePermissions(), { wrapper: createQueryClientWrapper(queryClient) });
+    await act(async () => {
+      await expect(result.current.mutateAsync(request)).rejects.toThrow('Bad Request');
+    });
     expect(invalidate).not.toHaveBeenCalled();
   });
 });

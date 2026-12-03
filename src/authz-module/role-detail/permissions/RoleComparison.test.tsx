@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithAllProviders } from '@src/testUtils';
 import { SCOPE_TYPES } from '@src/authz-module/constants';
 import { mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
-import RolesPermissions from './RolesPermissions';
+import RoleComparison from './RoleComparison';
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
@@ -15,14 +15,14 @@ jest.mock('@src/authz-module/components/AnchorButton', () => function MockAnchor
 
 const roleColumns = () => screen.getAllByRole('columnheader').slice(1).map(({ textContent }) => textContent);
 
-describe('RolesPermissions', () => {
+describe('RoleComparison', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockAuthzCatalog();
   });
 
   it('shows a button per scope type the user can view, with courses active by default', async () => {
-    renderWithAllProviders(<RolesPermissions />);
+    renderWithAllProviders(<RoleComparison />);
 
     const coursesButton = await screen.findByRole('button', { name: 'Courses' });
     expect(coursesButton).toHaveClass('btn-primary');
@@ -33,7 +33,7 @@ describe('RolesPermissions', () => {
 
   it('switches to the matrix of the selected scope type', async () => {
     const user = userEvent.setup();
-    renderWithAllProviders(<RolesPermissions />);
+    renderWithAllProviders(<RoleComparison />);
 
     await user.click(await screen.findByRole('button', { name: 'Libraries' }));
 
@@ -44,7 +44,7 @@ describe('RolesPermissions', () => {
 
   it('orders the roles from most to fewest permissions', async () => {
     mockAuthzCatalog({ scopeTypes: [SCOPE_TYPES.LIBRARY] });
-    renderWithAllProviders(<RolesPermissions />);
+    renderWithAllProviders(<RoleComparison />);
 
     await screen.findByRole('columnheader', { name: 'Library Roles' });
 
@@ -53,7 +53,7 @@ describe('RolesPermissions', () => {
 
   it('shows only the scope type the user can view', async () => {
     mockAuthzCatalog({ scopeTypes: [SCOPE_TYPES.LIBRARY] });
-    renderWithAllProviders(<RolesPermissions />);
+    renderWithAllProviders(<RoleComparison />);
 
     expect(await screen.findByRole('button', { name: 'Libraries' })).toHaveClass('btn-primary');
     expect(screen.queryByRole('button', { name: 'Courses' })).not.toBeInTheDocument();
@@ -62,7 +62,7 @@ describe('RolesPermissions', () => {
 
   it('shows the course roles note only for courses', async () => {
     const user = userEvent.setup();
-    renderWithAllProviders(<RolesPermissions />);
+    renderWithAllProviders(<RoleComparison />);
 
     expect(await screen.findByText('See full documentation')).toBeInTheDocument();
 
@@ -72,7 +72,7 @@ describe('RolesPermissions', () => {
   });
 
   it('shows only the given scope type, without the buttons to switch', async () => {
-    renderWithAllProviders(<RolesPermissions scopeType={SCOPE_TYPES.LIBRARY} />);
+    renderWithAllProviders(<RoleComparison scopeType={SCOPE_TYPES.LIBRARY} />);
     expect(await screen.findByRole('columnheader', { name: 'Library Roles' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Courses' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Libraries' })).not.toBeInTheDocument();
@@ -81,14 +81,14 @@ describe('RolesPermissions', () => {
 
   it('shows a loading indicator while the catalog loads', () => {
     mockAuthzCatalog({ isLoading: true });
-    renderWithAllProviders(<RolesPermissions />);
+    renderWithAllProviders(<RoleComparison />);
 
     expect(screen.getByText('Loading roles and permissions')).toBeInTheDocument();
   });
 
   it('shows an error when the catalog cannot be loaded', async () => {
     mockAuthzCatalog({ isError: true });
-    renderWithAllProviders(<RolesPermissions />);
+    renderWithAllProviders(<RoleComparison />);
 
     expect(await screen.findByText('The roles and permissions could not be loaded. Please try again later.')).toBeInTheDocument();
   });

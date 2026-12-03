@@ -56,6 +56,30 @@ export const createCustomRole = async (request: CreateCustomRoleRequest): Promis
   return camelCaseObject(data);
 };
 
+/** The new permissions of a custom role. */
+export interface UpdateCustomRolePermissionsRequest {
+  roleId: string;
+  permissions: string[];
+}
+
+/**
+ * Replaces the permissions of a custom role through the roles endpoint (openedx-authz ADR 0036)
+ * and returns the role in the format of a roles list item.
+ *
+ * The list replaces the visible permissions; the server keeps the hidden ones the role already
+ * grants. A static role or a set missing a dependency rejects with 400, a user who is neither
+ * staff nor a superuser with 403, and a removed role with 404.
+ */
+export const updateCustomRolePermissions = async (
+  { roleId, permissions }: UpdateCustomRolePermissionsRequest,
+): Promise<Role> => {
+  const { data } = await getAuthenticatedHttpClient().patch(
+    getApiUrl(`/api/authz/v1/roles/${encodeURIComponent(roleId)}/`),
+    { permissions },
+  );
+  return camelCaseObject(data);
+};
+
 /**
  * Gives a permission empty dependency lists when the response has none. openedx-authz only lists
  * dependencies since openedx-authz#658; on an older backend the wizard then grants exactly what

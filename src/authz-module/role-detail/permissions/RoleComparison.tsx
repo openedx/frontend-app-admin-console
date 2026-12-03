@@ -34,7 +34,7 @@ const SCOPE_TYPE_LABELS: Partial<Record<string, { tab: MessageDescriptor; title:
   },
 };
 
-interface RolesPermissionsProps {
+interface RoleComparisonProps {
   // Fixes the matrix to this scope type and hides the buttons that switch between scope types.
   scopeType?: string;
 }
@@ -45,7 +45,7 @@ interface RolesPermissionsProps {
  * Without `scopeType`, buttons switch between the scope types the user can view. The role detail
  * page passes the role's scope type, so it only shows that one.
  */
-const RolesPermissions = ({ scopeType: fixedScopeType }: RolesPermissionsProps) => {
+const RoleComparison = ({ scopeType: fixedScopeType }: RoleComparisonProps) => {
   const intl = useIntl();
   // The catalog only holds the scope types the user can view.
   const {
@@ -145,4 +145,4 @@ const RolesPermissions = ({ scopeType: fixedScopeType }: RolesPermissionsProps) 
   );
 };
 
-export default RolesPermissions;
+export default RoleComparison;
