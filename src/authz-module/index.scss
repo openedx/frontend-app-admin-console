@@ -387,7 +387,7 @@
 
 // Role detail Permissions tab: the unsaved changes alert sticks to the bottom of the screen
 // while the matrix scrolls under it, and rests below the matrix once its end is reached.
-.role-permissions-editor__changes-alert {
+.edit-role-permissions__changes-alert {
   position: sticky;
   bottom: 6px;
   z-index: var(--pgn-elevation-zindex-1200);
