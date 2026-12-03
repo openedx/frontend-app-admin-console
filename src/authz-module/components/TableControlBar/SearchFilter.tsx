@@ -10,14 +10,15 @@ interface SearchFilterProps {
   setFilter: (value: string) => void;
   placeholder: string;
   size?: 'sm' | 'md' | 'lg';
+  className?: string;
 }
 
 const SearchFilter = ({
-  filterValue, setFilter, placeholder, size = 'sm'
+  filterValue, setFilter, placeholder, size = 'sm', className = 'mw-xs',
 }: SearchFilterProps) => (
   <Form.Group className="m-0" size={validateSizeFormControl(size)}>
     <Form.Control
-      className="mw-xs mr-0"
+      className={`${className} mr-0`}
       controlClassName="text-truncate"
       htmlSize={placeholder.length}
       trailingElement={<Icon src={Search} />}

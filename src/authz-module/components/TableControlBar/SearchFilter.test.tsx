@@ -53,6 +53,18 @@ describe('SearchFilter', () => {
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
+  it('caps the width at mw-xs by default', () => {
+    renderWrapper(<SearchFilter {...defaultProps} />);
+    expect(screen.getByRole('textbox').closest('.mw-xs')).not.toBeNull();
+  });
+
+  it('uses the width class it is given instead of mw-xs', () => {
+    renderWrapper(<SearchFilter {...defaultProps} className="wide-search" />);
+    const input = screen.getByRole('textbox');
+    expect(input.closest('.wide-search')).not.toBeNull();
+    expect(input.closest('.mw-xs')).toBeNull();
+  });
+
   describe('size prop', () => {
     it('applies the small size by default', () => {
       renderWrapper(<SearchFilter {...defaultProps} />);

@@ -12,6 +12,11 @@ export interface Permission {
   icon: string | null;
   categoryId: string | null;
   scopeTypes: string[];
+  // Ids of the permissions this one needs directly, sorted (openedx-authz ADR 0034).
+  dependsOn: string[];
+  // Ids of every permission it needs, directly or through others, sorted. Granting it grants these,
+  // and they may include permissions outside the requested scope types.
+  allDependsOn: string[];
 }
 
 export interface Role {
