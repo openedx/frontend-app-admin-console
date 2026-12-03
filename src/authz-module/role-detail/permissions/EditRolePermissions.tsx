@@ -30,7 +30,7 @@ interface SaveError {
   canRetry: boolean;
 }
 
-interface RolePermissionsEditorProps {
+interface EditRolePermissionsProps {
   role: Role;
 }
 
@@ -44,7 +44,7 @@ const hasSamePermissions = (current: Set<string>, initial: Set<string>) => (
  * The permissions matrix of the create custom role wizard, starting from the role's permissions.
  * Once they differ from the role's, a warning at the bottom offers to save or cancel.
  */
-const RolePermissionsEditor = ({ role }: RolePermissionsEditorProps) => {
+const EditRolePermissions = ({ role }: EditRolePermissionsProps) => {
   const intl = useIntl();
   const { getScopeCatalog } = useAuthzCatalog();
   const { showToast, Bold, Br } = useToastManager();
@@ -132,7 +132,7 @@ const RolePermissionsEditor = ({ role }: RolePermissionsEditorProps) => {
       />
       {hasChanges && (
         // Sticks to the bottom of the screen, the save error right above the changes alert.
-        <div className="role-permissions-editor__changes-alert">
+        <div className="edit-role-permissions__changes-alert">
           {saveError && (
             <Alert
               variant="danger"
@@ -172,4 +172,4 @@ const RolePermissionsEditor = ({ role }: RolePermissionsEditorProps) => {
   );
 };
 
-export default RolePermissionsEditor;
+export default EditRolePermissions;

@@ -7,7 +7,7 @@ import {
   authzCatalog, buildCatalogRole, mockAuthzCatalog,
 } from '@src/authz-module/catalog/testUtils';
 import messages from '../messages';
-import RolePermissionsEditor from './RolePermissionsEditor';
+import EditRolePermissions from './EditRolePermissions';
 
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
@@ -41,7 +41,7 @@ const permissionSwitch = (name: string) => screen.getByRole('switch', { name: ne
 const saveButton = () => screen.getByRole('button', { name: messages['authz.custom.role.changes.save'].defaultMessage });
 
 const renderEditor = () => renderWithAllProviders(
-  <ToastManagerProvider><RolePermissionsEditor role={role} /></ToastManagerProvider>,
+  <ToastManagerProvider><EditRolePermissions role={role} /></ToastManagerProvider>,
 );
 
 const renderContent = () => {
@@ -56,7 +56,7 @@ const makeChange = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(permissionSwitch('content_libraries.manage_library_team'));
 };
 
-describe('RolePermissionsEditor', () => {
+describe('EditRolePermissions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockAuthzCatalog({ catalog: { ...authzCatalog, roles: [...authzCatalog.roles, role] } });
@@ -113,7 +113,7 @@ describe('RolePermissionsEditor', () => {
     const standardRole = { ...role, definitionKind: 'static' as const };
     mockAuthzCatalog({ catalog: { ...authzCatalog, roles: [...authzCatalog.roles, standardRole] } });
     const user = userEvent.setup();
-    renderWithAllProviders(<ToastManagerProvider><RolePermissionsEditor role={standardRole} /></ToastManagerProvider>);
+    renderWithAllProviders(<ToastManagerProvider><EditRolePermissions role={standardRole} /></ToastManagerProvider>);
     await user.click(screen.getByRole('button', { name: /expand all/i }));
     expect(screen.getByText('content_libraries.view_library')).toBeInTheDocument();
     expect(screen.queryByText('content_libraries.manage_library_team')).not.toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('RolePermissionsEditor', () => {
 
   it('renders nothing for a role without a scope type', () => {
     renderWithAllProviders(
-      <ToastManagerProvider><RolePermissionsEditor role={{ ...role, scopeTypes: [] }} /></ToastManagerProvider>,
+      <ToastManagerProvider><EditRolePermissions role={{ ...role, scopeTypes: [] }} /></ToastManagerProvider>,
     );
     expect(screen.queryByText('Permissions matrix')).not.toBeInTheDocument();
   });

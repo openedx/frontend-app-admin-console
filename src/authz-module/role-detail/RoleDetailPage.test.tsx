@@ -71,8 +71,8 @@ jest.mock('@src/authz-module/role-assignation-wizard/AssignRoleWizard', () => ({
   ),
 }));
 
-// Tested on its own, in RolePermissionsEditor.test.tsx.
-jest.mock('./permissions/RolePermissionsEditor', () => ({
+// Tested on its own, in EditRolePermissions.test.tsx.
+jest.mock('./permissions/EditRolePermissions', () => ({
   __esModule: true,
   default: () => <div>Role permissions</div>,
 }));
