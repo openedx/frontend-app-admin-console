@@ -14,7 +14,7 @@ import { useValidateRoleName } from '../../data/hooks';
 import { usePermissionSelection } from '../hooks/usePermissionSelection';
 import messages from '../messages';
 import NameAndResourceStep from './NameAndResourceStep';
-import PermissionsStep from './PermissionsStep';
+import PermissionsEditor from './PermissionsEditor';
 
 const STEPS = {
   NAME_AND_RESOURCE: 'name-and-resource',
@@ -241,7 +241,7 @@ export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps)
               <h2 className="h4 text-primary-500 mt-4">
                 {formatMessage(messages['authz.roles.create.wizard.permissions.title'])}
               </h2>
-              <PermissionsStep
+              <PermissionsEditor
                 categories={seedScopeCatalog?.categories ?? []}
                 permissions={scopePermissions}
                 selection={permissionSelection}

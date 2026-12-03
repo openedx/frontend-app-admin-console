@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWrapper } from '@src/testUtils';
 import { buildCatalogCategory, buildCatalogPermission } from '@src/authz-module/catalog/testUtils';
 import { usePermissionSelection } from '../hooks/usePermissionSelection';
-import PermissionsStep from './PermissionsStep';
+import PermissionsEditor from './PermissionsEditor';
 
 const categories = [
   buildCatalogCategory('course', { displayName: 'Course' }),
@@ -21,7 +21,7 @@ const permissions = [
 
 const Host = ({ initial = [] }: { initial?: string[] }) => {
   const selection = usePermissionSelection({ scopeType: 'course-v1', permissions: initial }, null, permissions);
-  return <PermissionsStep categories={categories} permissions={permissions} selection={selection} />;
+  return <PermissionsEditor categories={categories} permissions={permissions} selection={selection} />;
 };
 
 const renderStep = (initial: string[] = []) => {
@@ -32,7 +32,7 @@ const renderStep = (initial: string[] = []) => {
 const getSwitch = (name: string) => screen.getByRole('switch', { name });
 const getSummary = () => screen.getByRole('complementary');
 
-describe('PermissionsStep', () => {
+describe('PermissionsEditor', () => {
   it('lists the categories collapsed, with the uncategorized permissions under Other', () => {
     renderStep();
     ['Course', 'Files', 'Other'].forEach((name) => {

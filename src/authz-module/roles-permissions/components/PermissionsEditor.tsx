@@ -11,7 +11,7 @@ import PermissionsSummary from './permissions-matrix/PermissionsSummary';
 
 const OTHER_CATEGORY_ID = '__other__';
 
-interface PermissionsStepProps {
+interface PermissionsEditorProps {
   categories: Category[];
   permissions: Permission[];
   selection: PermissionSelection;
@@ -21,7 +21,7 @@ interface PermissionsStepProps {
  * Second step of the create custom role wizard: the permissions of the role as a matrix of
  * collapsible categories, beside a summary of what is enabled.
  */
-const PermissionsStep = ({ categories, permissions, selection }: PermissionsStepProps) => {
+const PermissionsEditor = ({ categories, permissions, selection }: PermissionsEditorProps) => {
   const { formatMessage } = useIntl();
   const [search, setSearch] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -120,4 +120,4 @@ const PermissionsStep = ({ categories, permissions, selection }: PermissionsStep
   );
 };
 
-export default PermissionsStep;
+export default PermissionsEditor;
