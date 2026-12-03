@@ -7,8 +7,18 @@ import userEvent from '@testing-library/user-event';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { CustomErrors } from '@src/constants';
+import { getAuthenticatedUser, usePermissions } from '@openedx/frontend-base';
+import { SCOPE_TYPES } from '@src/authz-module/constants';
+import baseMessages from '@src/authz-module/messages';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 import AuthzHome from './index';
 import messages from './messages';
+
+jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
+  useCanManageRoles: jest.fn(),
+}));
+
+const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
@@ -25,6 +35,13 @@ jest.mock('@src/authz-module/hooks/useCourseAuthoringFlag', () => ({
 
 jest.mock('@src/authz-module/hooks/useViewTeamPermissions', () => ({
   useViewTeamPermissions: jest.fn(),
+}));
+
+jest.mock('@openedx/frontend-base', () => ({
+  ...jest.requireActual('@openedx/frontend-base'),
+  // The manage-team answer: by default the user can manage no team.
+  getAuthenticatedUser: jest.fn(() => ({ administrator: true })),
+  usePermissions: jest.fn(() => ({ 'course-v1': false, lib: false, isLoading: false })),
 }));
 
 jest.mock('@src/authz-module/data/hooks', () => ({
@@ -72,8 +89,10 @@ describe('AuthzHome', () => {
   beforeEach(() => {
     // Call history is asserted on below, so it must not carry over between cases.
     jest.clearAllMocks();
+    (getAuthenticatedUser as jest.Mock).mockReturnValue({ administrator: true });
     mockAuthzCatalog();
     mockViewTeamPermissions({ isCourseViewAllowed: true, isLibraryViewAllowed: true, isLoading: false });
+    mockUseCanManageRoles.mockReturnValue(true);
     (useTeamMembersAssignments as jest.Mock).mockReturnValue(emptyResponse);
     (useOrgs as jest.Mock).mockReturnValue(emptyResponse);
     (useScopes as jest.Mock).mockReturnValue(emptyScopesResponse);
@@ -160,5 +179,33 @@ describe('AuthzHome', () => {
     expect(teamTab.getAllByText('Scope').length).toBe(1);
     expect(teamTab.getAllByText('Role').length).toBe(1);
     expect(teamTab.getByText('Actions')).toBeInTheDocument();
+  });
+
+  it('shows the assign role button', async () => {
+    (usePermissions as jest.Mock).mockReturnValue({
+      [SCOPE_TYPES.COURSE]: false, [SCOPE_TYPES.LIBRARY]: true, isLoading: false,
+    });
+    renderAuthzHome();
+    const assignRoleButton = () => screen.getByRole('button', {
+      name: baseMessages['authz.management.assign.role.title'].defaultMessage,
+    });
+
+    expect(assignRoleButton()).toHaveClass('btn-primary');
+  });
+
+  it('shows the create custom role button only to the users allowed', async () => {
+    mockUseCanManageRoles.mockReturnValue(true);
+    renderAuthzHome();
+    const createCustomRoleButton = () => screen.queryByRole('button', { name: 'Create Custom Role' });
+
+    expect(createCustomRoleButton()).toBeInTheDocument();
+  });
+
+  it('hides the create custom role button from non-staff users', async () => {
+    const user = userEvent.setup();
+    mockUseCanManageRoles.mockReturnValue(false);
+    renderAuthzHome();
+    await user.click(screen.getByRole('tab', { name: messages['authz.tabs.permissionsRoles'].defaultMessage }));
+    expect(screen.queryByRole('button', { name: 'Create Custom Role' })).not.toBeInTheDocument();
   });
 });

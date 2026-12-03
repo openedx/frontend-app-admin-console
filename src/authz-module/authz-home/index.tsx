@@ -1,25 +1,34 @@
+import { useState } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import { Tab, Tabs } from '@openedx/paragon';
+import { PersonAdd } from '@openedx/paragon/icons';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { TeamMembersTable } from '@src/authz-module/team-members';
 import AddRoleButton from '@src/authz-module/components/AddRoleButton';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { CustomErrors } from '@src/constants';
 import LoadingPage from '@src/components/LoadingPage';
-import { RolesPermissionsTable } from '@src/authz-module/roles-permissions';
+import { RolesPermissionsTable, CreateCustomRole } from '@src/authz-module/roles-permissions';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
 
 import messages from './messages';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
+
+type AuthzHomeTab = 'team' | 'permissionsRoles';
 
 const AuthzHome = () => {
   const { hash } = useLocation();
   const intl = useIntl();
   const [searchParams] = useSearchParams();
+  // Controlled so the header actions can follow the active tab.
+  const [activeTab, setActiveTab] = useState<AuthzHomeTab>(hash ? 'permissionsRoles' : 'team');
 
   /* In the authoring repository the scope is encoded but this is to Replace spaces with '+'
      to match URL encoding format in case the 'scope' parameter is provided with spaces instead of '+'
   */
   const presetScope = searchParams.get('scope')?.replace(/\s/g, '+') || undefined;
+
+  const showCreateCustomRole = useCanManageRoles();
 
   const pageTitle = intl.formatMessage(messages['authz.manage.page.title']);
 
@@ -47,15 +56,15 @@ const AuthzHome = () => {
   return (
     <AuthZLayout
       pageTitle={pageTitle}
-      // TODO: add the "Create Custom Role" header button, tracked in
-      // https://github.com/openedx/openedx-authz/issues/571
-      actions={
-        [<AddRoleButton key="add-role-button" />]
-      }
+      actions={[
+        ...(showCreateCustomRole ? [<CreateCustomRole key="create-custom-role" />] : []),
+        <AddRoleButton key="add-role-button" iconBefore={PersonAdd} variant="primary" />
+      ]}
     >
       <Tabs
         variant="tabs"
-        defaultActiveKey={hash ? 'permissionsRoles' : 'team'}
+        activeKey={activeTab}
+        onSelect={(key: string | null) => key && setActiveTab(key as AuthzHomeTab)}
         className="page-band bg-light-100"
       >
         <Tab eventKey="team" title={intl.formatMessage(messages['authz.tabs.team'])} className="page-band py-3">
