@@ -4,9 +4,9 @@ import {
 import { logError, useIntl } from '@openedx/frontend-base';
 import { Alert, Button } from '@openedx/paragon';
 import { WarningFilled } from '@openedx/paragon/icons';
-import { useAuthzCatalog, useUpdateCustomRolePermissions } from '@src/authz-module/catalog';
+import { isCustomRole, useAuthzCatalog, useUpdateCustomRolePermissions } from '@src/authz-module/catalog';
 import type { Permission, Role } from '@src/authz-module/catalog';
-import PermissionsStep from '@src/authz-module/roles-permissions/components/PermissionsStep';
+import PermissionsEditor from '@src/authz-module/roles-permissions/components/PermissionsEditor';
 import { usePermissionSelection } from '@src/authz-module/roles-permissions/hooks/usePermissionSelection';
 import { resolveSelection } from '@src/authz-module/roles-permissions/permissionSelection';
 import baseMessages from '@src/authz-module/messages';
@@ -123,7 +123,13 @@ const RolePermissionsEditor = ({ role }: RolePermissionsEditorProps) => {
 
   return (
     <>
-      <PermissionsStep categories={scopeCatalog.categories} permissions={permissions} selection={selection} />
+      {/* Only custom roles can change; a standard role shows the permissions it grants. */}
+      <PermissionsEditor
+        categories={scopeCatalog.categories}
+        permissions={permissions}
+        selection={selection}
+        isReadOnly={!isCustomRole(role)}
+      />
       {hasChanges && (
         // Sticks to the bottom of the screen, the save error right above the changes alert.
         <div className="role-permissions-editor__changes-alert">

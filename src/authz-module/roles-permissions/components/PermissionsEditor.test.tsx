@@ -19,14 +19,16 @@ const permissions = [
   buildCatalogPermission('uncategorized', { displayName: 'Use the thing', description: 'No category' }),
 ];
 
-const Host = ({ initial = [] }: { initial?: string[] }) => {
+const Host = ({ initial = [], isReadOnly = false }: { initial?: string[]; isReadOnly?: boolean }) => {
   const selection = usePermissionSelection({ scopeType: 'course-v1', permissions: initial }, null, permissions);
-  return <PermissionsEditor categories={categories} permissions={permissions} selection={selection} />;
+  return (
+    <PermissionsEditor categories={categories} permissions={permissions} selection={selection} isReadOnly={isReadOnly} />
+  );
 };
 
-const renderStep = (initial: string[] = []) => {
+const renderStep = (initial: string[] = [], isReadOnly = false) => {
   const user = userEvent.setup();
-  renderWrapper(<Host initial={initial} />);
+  renderWrapper(<Host initial={initial} isReadOnly={isReadOnly} />);
   return user;
 };
 const getSwitch = (name: string) => screen.getByRole('switch', { name });
@@ -106,6 +108,32 @@ describe('PermissionsEditor', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(5);
     await user.click(screen.getByRole('button', { name: 'Collapse all' }));
     await waitFor(() => expect(screen.queryByRole('switch')).not.toBeInTheDocument());
+  });
+
+  describe('read only', () => {
+    it('lists only the granted permissions, without switches or Select all', async () => {
+      const user = renderStep(['edit'], true);
+      await user.click(screen.getByRole('button', { name: /expand all/i }));
+      // Edit course is granted, and View course comes with it.
+      expect(screen.getByText('Edit course')).toBeInTheDocument();
+      expect(screen.getByText('View course')).toBeInTheDocument();
+      expect(screen.queryByText('Create course')).not.toBeInTheDocument();
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
+    });
+
+    it('does not explain locks, since nothing can be turned off', async () => {
+      const user = renderStep(['edit'], true);
+      await user.click(screen.getByRole('button', { name: /expand all/i }));
+      expect(screen.queryByText(/'Edit course'/)).not.toBeInTheDocument();
+    });
+
+    it('leaves out the categories with nothing granted', () => {
+      renderStep(['edit'], true);
+      expect(screen.getByRole('button', { name: 'Course' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Files' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Other' })).not.toBeInTheDocument();
+    });
   });
 
   describe('search', () => {

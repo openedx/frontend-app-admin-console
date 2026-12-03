@@ -9,6 +9,7 @@ interface PermissionRowProps {
   isOn: boolean;
   requiredByNames?: string[];
   onToggle: () => void;
+  isReadOnly?: boolean;
 }
 
 /**
@@ -16,18 +17,21 @@ interface PermissionRowProps {
  * needs is on and locked, and says which one, so nobody wonders why the switch won't move.
  */
 const PermissionRow = ({
-  permission, isOn, requiredByNames, onToggle,
+  permission, isOn, requiredByNames, onToggle, isReadOnly = false,
 }: PermissionRowProps) => {
   const { formatMessage, formatList } = useIntl();
   const idPrefix = useId();
   const descriptionId = `${idPrefix}-description`;
   const lockId = `${idPrefix}-lock`;
-  const isLocked = !!requiredByNames?.length;
+  // Nothing moves in a read-only row, so there is no lock to explain.
+  const isLocked = !isReadOnly && !!requiredByNames?.length;
 
   return (
     <div className="permission-row d-flex align-items-center justify-content-between border-top border-light-400 px-3 py-2">
       <div className="pr-4">
-        <label htmlFor={idPrefix} className="small mb-0 d-block">{permission.displayName}</label>
+        {isReadOnly
+          ? <span className="small mb-0 d-block">{permission.displayName}</span>
+          : <label htmlFor={idPrefix} className="small mb-0 d-block">{permission.displayName}</label>}
         {permission.description && (
           <p id={descriptionId} className="x-small text-gray-500 mb-0">{permission.description}</p>
         )}
@@ -39,14 +43,16 @@ const PermissionRow = ({
           </p>
         )}
       </div>
-      <Form.Switch
-        id={idPrefix}
-        checked={isOn}
-        disabled={isLocked}
-        onChange={onToggle}
-        aria-describedby={[permission.description ? descriptionId : null, isLocked ? lockId : null]
-          .filter(Boolean).join(' ') || undefined}
-      />
+      {!isReadOnly && (
+        <Form.Switch
+          id={idPrefix}
+          checked={isOn}
+          disabled={isLocked}
+          onChange={onToggle}
+          aria-describedby={[permission.description ? descriptionId : null, isLocked ? lockId : null]
+            .filter(Boolean).join(' ') || undefined}
+        />
+      )}
     </div>
   );
 };
