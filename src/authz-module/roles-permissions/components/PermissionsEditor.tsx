@@ -103,6 +103,7 @@ const PermissionsEditor = ({ categories, permissions, selection }: PermissionsEd
                 onToggleOpen={() => handleToggleOpen(group.id)}
                 isToggleDisabled={isNarrowed}
                 isPermissionOn={(permissionId) => selection.effective.has(permissionId)}
+                isPermissionChosen={(permissionId) => selection.chosen.has(permissionId)}
                 getRequiredByNames={(permissionId) => selection.requiredBy[permissionId]
                   ?.map((id) => permissionNames.get(id) ?? id)}
                 onTogglePermission={selection.toggle}

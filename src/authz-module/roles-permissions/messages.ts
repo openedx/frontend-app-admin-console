@@ -104,7 +104,7 @@ const messages = defineMessages({
   'authz.roles.table.empty': {
     id: 'authz.roles.table.empty',
     defaultMessage: 'No roles found.',
-    description: 'Message shown in the roles table when there are no roles, or none match the search and filters',
+    description: 'Message shown in the roles table when there are no roles, or none match the search',
   },
   'authz.roles.table.filter.remove.alt': {
     id: 'authz.roles.table.filter.remove.alt',
@@ -354,7 +354,12 @@ const messages = defineMessages({
   'authz.roles.create.wizard.permissions.row.autoEnabled': {
     id: 'authz.roles.create.wizard.permissions.row.autoEnabled',
     defaultMessage: 'Auto-enabled · Required by {requiredBy}',
-    description: 'Label of a locked permission, naming the chosen permissions that need it',
+    description: 'Label of a locked permission the user did not turn on, naming the chosen permissions that need it',
+  },
+  'authz.roles.create.wizard.permissions.row.requiredBy': {
+    id: 'authz.roles.create.wizard.permissions.row.requiredBy',
+    defaultMessage: 'Required by {requiredBy}',
+    description: 'Label of a locked permission the user turned on, or that came from the cloned role, naming the chosen permissions that need it',
   },
   'authz.roles.create.wizard.permissions.summary.title': {
     id: 'authz.roles.create.wizard.permissions.summary.title',
@@ -379,7 +384,7 @@ const messages = defineMessages({
   'authz.roles.create.wizard.permissions.results.status': {
     id: 'authz.roles.create.wizard.permissions.results.status',
     defaultMessage: '{count, plural, one {# permission} other {# permissions}} shown',
-    description: 'Screen reader announcement of how many permissions match the search and filter',
+    description: 'Screen reader announcement of how many permissions match the search',
   },
   'authz.roles.create.wizard.permissions.empty': {
     id: 'authz.roles.create.wizard.permissions.empty',

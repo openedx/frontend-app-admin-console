@@ -18,6 +18,7 @@ interface PermissionCategorySectionProps {
   /** The category is held open (by a search), so its header cannot close it. */
   isToggleDisabled: boolean;
   isPermissionOn: (permissionId: string) => boolean;
+  isPermissionChosen: (permissionId: string) => boolean;
   getRequiredByNames: (permissionId: string) => string[] | undefined;
   onTogglePermission: (permissionId: string) => void;
   onSetAll: (isOn: boolean) => void;
@@ -29,7 +30,7 @@ interface PermissionCategorySectionProps {
  */
 const PermissionCategorySection = ({
   title, icon, visiblePermissions, selectedCount, totalCount, isOpen, onToggleOpen,
-  isToggleDisabled, isPermissionOn, getRequiredByNames, onTogglePermission, onSetAll,
+  isToggleDisabled, isPermissionOn, isPermissionChosen, getRequiredByNames, onTogglePermission, onSetAll,
 }: PermissionCategorySectionProps) => {
   const { formatMessage } = useIntl();
   const bodyId = useId();
@@ -85,6 +86,7 @@ const PermissionCategorySection = ({
             key={permission.id}
             permission={permission}
             isOn={isPermissionOn(permission.id)}
+            isChosen={isPermissionChosen(permission.id)}
             requiredByNames={getRequiredByNames(permission.id)}
             onToggle={() => onTogglePermission(permission.id)}
           />

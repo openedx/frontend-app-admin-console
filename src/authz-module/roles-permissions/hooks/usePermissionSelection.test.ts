@@ -4,7 +4,7 @@ import { usePermissionSelection } from './usePermissionSelection';
 
 const permissions = [
   buildCatalogPermission('view'),
-  buildCatalogPermission('edit', { implies: ['view'] }),
+  buildCatalogPermission('edit', { dependsOn: ['view'], allDependsOn: ['view'] }),
   buildCatalogPermission('manage_team'),
 ];
 
@@ -19,6 +19,12 @@ describe('usePermissionSelection', () => {
     expect([...result.current.effective].sort()).toEqual(['edit', 'view']);
     expect(result.current.requiredBy).toEqual({ view: ['edit'] });
     expect(result.current.selectedCount).toBe(2);
+  });
+
+  it('tells the chosen permissions apart from the ones only enabled for another', () => {
+    const { result } = render({ seed: { scopeType: 'course-v1', permissions: ['edit'] }, source: 'role_a' });
+    expect([...result.current.chosen]).toEqual(['edit']);
+    expect(result.current.effective.has('view')).toBe(true);
   });
 
   it('starts empty without a seed', () => {

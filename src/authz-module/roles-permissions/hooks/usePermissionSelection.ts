@@ -34,7 +34,13 @@ export const usePermissionSelection = (
 
   const update = (next: string[]) => setState({ key: seedKey, selected: next });
 
+  const chosen = useMemo(() => new Set(selected), [selected]);
   return {
+    /**
+     * Ids the user turned on, or that came from the cloned role. A locked one among them is not
+     * auto-enabled, and stays on once the permission that needs it is turned off.
+     */
+    chosen,
     /** Ids granted: the chosen ones and what they need. */
     effective,
     /** For each locked permission, the ids of the chosen permissions that need it. */

@@ -13,7 +13,7 @@ const permissions = [
   buildCatalogPermission('view', { displayName: 'View course', description: 'See the course', categoryId: 'course' }),
   buildCatalogPermission('create', { displayName: 'Create course', description: 'Add a course', categoryId: 'course' }),
   buildCatalogPermission('edit', {
-    displayName: 'Edit course', description: 'Change the outline', categoryId: 'course', implies: ['view'],
+    displayName: 'Edit course', description: 'Change the outline', categoryId: 'course', dependsOn: ['view'], allDependsOn: ['view'],
   }),
   buildCatalogPermission('upload', { displayName: 'Upload files', description: 'Add assets', categoryId: 'files' }),
   buildCatalogPermission('uncategorized', { displayName: 'Use the thing', description: 'No category' }),
@@ -92,12 +92,36 @@ describe('PermissionsEditor', () => {
     await user.click(getSwitch('Edit course'));
     expect(getSwitch('View course')).toBeChecked();
     expect(getSwitch('View course')).toBeDisabled();
-    expect(getSwitch('View course')).toHaveAccessibleDescription(/Auto-enabled · Required by 'Edit course'/);
+    expect(getSwitch('View course')).toHaveAccessibleDescription(/Auto-enabled · Required by "Edit course"/);
     expect(screen.getByText('2 of 3 permissions selected')).toBeInTheDocument();
 
     await user.click(getSwitch('Edit course'));
     expect(getSwitch('View course')).not.toBeChecked();
     expect(getSwitch('View course')).toBeEnabled();
+  });
+
+  it('locks a permission chosen before another needed it, without calling it auto-enabled, and keeps it on', async () => {
+    const user = renderStep();
+    await user.click(screen.getByRole('button', { name: 'Course' }));
+    await user.click(getSwitch('View course'));
+    await user.click(getSwitch('Edit course'));
+    expect(getSwitch('View course')).toBeChecked();
+    expect(getSwitch('View course')).toBeDisabled();
+    expect(getSwitch('View course')).toHaveAccessibleDescription('See the course Required by "Edit course"');
+    expect(screen.queryByText(/Auto-enabled/)).not.toBeInTheDocument();
+    await user.click(getSwitch('Edit course'));
+    expect(getSwitch('View course')).toBeChecked();
+    expect(getSwitch('View course')).toBeEnabled();
+    expect(screen.queryByText(/Required by/)).not.toBeInTheDocument();
+  });
+
+  it('treats the permissions it starts from as chosen', async () => {
+    const user = renderStep(['view']);
+    await user.click(screen.getByRole('button', { name: 'Course' }));
+    await user.click(getSwitch('Edit course'));
+    expect(getSwitch('View course')).toHaveAccessibleDescription('See the course Required by "Edit course"');
+    await user.click(getSwitch('Edit course'));
+    expect(getSwitch('View course')).toBeChecked();
   });
 
   it('expands and collapses every category at once', async () => {
