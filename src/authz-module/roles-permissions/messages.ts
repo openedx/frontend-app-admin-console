@@ -104,7 +104,7 @@ const messages = defineMessages({
   'authz.roles.table.empty': {
     id: 'authz.roles.table.empty',
     defaultMessage: 'No roles found.',
-    description: 'Message shown in the roles table when there are no roles, or none match the search and filters',
+    description: 'Message shown in the roles table when there are no roles, or none match the search',
   },
   'authz.roles.table.filter.remove.alt': {
     id: 'authz.roles.table.filter.remove.alt',
@@ -379,7 +379,7 @@ const messages = defineMessages({
   'authz.roles.create.wizard.permissions.results.status': {
     id: 'authz.roles.create.wizard.permissions.results.status',
     defaultMessage: '{count, plural, one {# permission} other {# permissions}} shown',
-    description: 'Screen reader announcement of how many permissions match the search and filter',
+    description: 'Screen reader announcement of how many permissions match the search',
   },
   'authz.roles.create.wizard.permissions.empty': {
     id: 'authz.roles.create.wizard.permissions.empty',

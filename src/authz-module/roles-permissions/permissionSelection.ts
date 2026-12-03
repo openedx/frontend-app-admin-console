@@ -9,35 +9,34 @@ export interface ResolvedSelection {
 }
 
 /**
- * Applies permission dependencies to the permissions the user chose. Dependencies are followed
- * transitively and cycles are tolerated.
+ * Applies permission dependencies to the permissions the user chose.
+ *
+ * The catalog lists every dependency of a permission, direct and indirect, in `allDependsOn`, so
+ * nothing is walked here. That list also follows chains through permissions outside the resource
+ * type, which a walk over `permissions` could not.
  *
  * Only the user's own choices are kept as state, and this derives what they imply. That way,
  * turning off the permission that needed another one releases it, instead of leaving it enabled
  * with nobody to explain why.
  *
  * @param selected - Ids the user chose explicitly.
- * @param permissions - The permissions of the resource type, carrying `implies`.
+ * @param permissions - The permissions of the resource type, carrying `allDependsOn`.
  */
 export const resolveSelection = (selected: string[], permissions: Permission[]): ResolvedSelection => {
   const byId = new Map(permissions.map((permission) => [permission.id, permission]));
   const effective = new Set(selected);
   const requirers: Record<string, Set<string>> = {};
-
   selected.forEach((rootId) => {
-    const visited = new Set([rootId]);
-    const pending = [...(byId.get(rootId)?.implies ?? [])];
-    while (pending.length) {
-      const dependencyId = pending.pop() as string;
-      if (!visited.has(dependencyId)) {
-        visited.add(dependencyId);
-        effective.add(dependencyId);
-        (requirers[dependencyId] ??= new Set()).add(rootId);
-        pending.push(...(byId.get(dependencyId)?.implies ?? []));
+    byId.get(rootId)?.allDependsOn.forEach((dependencyId) => {
+      // A dependency cycle lists a permission among its own dependencies; skipping it keeps
+      // the permission from locking itself.
+      if (dependencyId === rootId) {
+        return;
       }
-    }
+      effective.add(dependencyId);
+      (requirers[dependencyId] ??= new Set()).add(rootId);
+    });
   });
-
   const requiredBy = Object.fromEntries(
     Object.entries(requirers).map(([id, rootIds]) => [id, [...rootIds].sort()]),
   );

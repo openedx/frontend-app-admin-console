@@ -19,7 +19,7 @@ export const buildCatalogCategory = (id: string, fields: Partial<Category> = {})
 });
 
 export const buildCatalogPermission = (id: string, fields: Partial<Permission> = {}): Permission => ({
-  id, displayName: id, description: '', icon: null, categoryId: null, scopeTypes: [], ...fields,
+  id, displayName: id, description: '', icon: null, categoryId: null, scopeTypes: [], dependsOn: [], allDependsOn: [], ...fields,
 });
 
 export const buildCatalogRole = (role: string, fields: Partial<Role> = {}): Role => ({

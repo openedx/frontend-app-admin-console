@@ -3,17 +3,20 @@ import {
   getCategoryTally, resolveSelection, setCategorySelection, togglePermission,
 } from './permissionSelection';
 
+// As the catalog sends them: `allDependsOn` already holds the indirect dependencies.
 const permissions = [
   buildCatalogPermission('view'),
-  buildCatalogPermission('edit', { implies: ['view'] }),
-  buildCatalogPermission('publish', { implies: ['edit'] }),
+  buildCatalogPermission('edit', { dependsOn: ['view'], allDependsOn: ['view'] }),
+  buildCatalogPermission('publish', { dependsOn: ['edit'], allDependsOn: ['edit', 'view'] }),
   buildCatalogPermission('manage_team'),
-  buildCatalogPermission('loop_a', { implies: ['loop_b'] }),
-  buildCatalogPermission('loop_b', { implies: ['loop_a'] }),
+  buildCatalogPermission('loop_a', { dependsOn: ['loop_b'], allDependsOn: ['loop_a', 'loop_b'] }),
+  buildCatalogPermission('loop_b', { dependsOn: ['loop_a'], allDependsOn: ['loop_a', 'loop_b'] }),
+  // Needs a permission of another resource type, which is not in this list.
+  buildCatalogPermission('share', { dependsOn: ['other.view_org'], allDependsOn: ['other.view_org'] }),
 ];
 
 describe('resolveSelection', () => {
-  it('grants only what was chosen when nothing implies anything', () => {
+  it('grants only what was chosen when nothing depends on anything', () => {
     const { effective, requiredBy } = resolveSelection(['manage_team'], permissions);
     expect([...effective]).toEqual(['manage_team']);
     expect(requiredBy).toEqual({});
@@ -29,6 +32,22 @@ describe('resolveSelection', () => {
     const { effective, requiredBy } = resolveSelection(['publish', 'edit'], permissions);
     expect([...effective].sort()).toEqual(['edit', 'publish', 'view']);
     expect(requiredBy).toEqual({ edit: ['publish'], view: ['edit', 'publish'] });
+  });
+
+  it('takes the indirect dependencies from the catalog instead of walking the direct ones', () => {
+    // `edit` lists no dependencies here, so only `allDependsOn` of `publish` can grant `view`.
+    const catalog = [
+      buildCatalogPermission('view'),
+      buildCatalogPermission('edit'),
+      buildCatalogPermission('publish', { dependsOn: ['edit'], allDependsOn: ['edit', 'view'] }),
+    ];
+    expect([...resolveSelection(['publish'], catalog).effective].sort()).toEqual(['edit', 'publish', 'view']);
+  });
+
+  it('grants a dependency that is not among the listed permissions', () => {
+    const { effective, requiredBy } = resolveSelection(['share'], permissions);
+    expect([...effective].sort()).toEqual(['other.view_org', 'share']);
+    expect(requiredBy).toEqual({ 'other.view_org': ['share'] });
   });
 
   it('tolerates dependency cycles', () => {

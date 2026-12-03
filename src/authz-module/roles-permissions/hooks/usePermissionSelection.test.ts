@@ -4,7 +4,7 @@ import { usePermissionSelection } from './usePermissionSelection';
 
 const permissions = [
   buildCatalogPermission('view'),
-  buildCatalogPermission('edit', { implies: ['view'] }),
+  buildCatalogPermission('edit', { dependsOn: ['view'], allDependsOn: ['view'] }),
   buildCatalogPermission('manage_team'),
 ];
 

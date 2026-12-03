@@ -13,7 +13,7 @@ const permissions = [
   buildCatalogPermission('view', { displayName: 'View course', description: 'See the course', categoryId: 'course' }),
   buildCatalogPermission('create', { displayName: 'Create course', description: 'Add a course', categoryId: 'course' }),
   buildCatalogPermission('edit', {
-    displayName: 'Edit course', description: 'Change the outline', categoryId: 'course', implies: ['view'],
+    displayName: 'Edit course', description: 'Change the outline', categoryId: 'course', dependsOn: ['view'], allDependsOn: ['view'],
   }),
   buildCatalogPermission('upload', { displayName: 'Upload files', description: 'Add assets', categoryId: 'files' }),
   buildCatalogPermission('uncategorized', { displayName: 'Use the thing', description: 'No category' }),

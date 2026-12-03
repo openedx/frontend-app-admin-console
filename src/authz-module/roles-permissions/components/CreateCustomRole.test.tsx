@@ -141,6 +141,42 @@ describe('CreateCustomRole', () => {
       expect(summary.queryByText('Course')).not.toBeInTheDocument();
     });
 
+    it('turns on, and locks, every permission a chosen one depends on, as the catalog lists them', async () => {
+      const managePermission = 'courses.manage_course_team';
+      const editPermission = 'courses.edit_course_content';
+      const viewPermission = 'courses.view_course';
+      // Managing the team needs editing, which needs viewing: the catalog sends both in `allDependsOn`.
+      mockAuthzCatalog({
+        catalog: {
+          ...catalogWithCustomRole,
+          permissions: catalogWithCustomRole.permissions.map((permission) => {
+            if (permission.id === managePermission) {
+              return { ...permission, dependsOn: [editPermission], allDependsOn: [editPermission, viewPermission] };
+            }
+            if (permission.id === editPermission) {
+              return { ...permission, dependsOn: [viewPermission], allDependsOn: [viewPermission] };
+            }
+            return permission;
+          }),
+        },
+      });
+      const user = await openWizard();
+      await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Course designer');
+      await user.click(getNextButton());
+      await user.click(screen.getByRole('button', { name: 'Course' }));
+      await user.click(screen.getByRole('switch', { name: managePermission }));
+      expect(getTotal()).toHaveTextContent('3');
+      [editPermission, viewPermission].forEach((name) => {
+        const dependency = screen.getByRole('switch', { name });
+        expect(dependency).toBeChecked();
+        expect(dependency).toBeDisabled();
+        expect(dependency).toHaveAccessibleDescription(`Auto-enabled · Required by '${managePermission}'`);
+      });
+      await user.click(screen.getByRole('switch', { name: managePermission }));
+      expect(getTotal()).toHaveTextContent('0');
+      expect(screen.getByRole('switch', { name: viewPermission })).toBeEnabled();
+    });
+
     it('keeps the choices when going back and forward, and when the name changes', async () => {
       const user = await openWizard();
       await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Course designer');

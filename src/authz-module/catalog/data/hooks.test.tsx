@@ -20,8 +20,8 @@ interface MockPermissionsOptions {
   isPermissionsError?: boolean;
 }
 
-const buildPermission = (id: string, scopeType: string) => ({
-  id, display_name: id, description: '', icon: null, category_id: null, scope_types: [scopeType],
+const buildPermission = (id: string, scopeType: string, fields: Record<string, unknown> = {}) => ({
+  id, display_name: id, description: '', icon: null, category_id: null, scope_types: [scopeType], ...fields,
 });
 
 const buildRole = (role: string, permissions: string[], scopeType: string) => ({
@@ -42,7 +42,12 @@ const mockPermissions = ({
   });
 };
 
-const mockCatalogApi = () => {
+const defaultPermissions = [
+  buildPermission('courses.view_course', SCOPE_TYPES.COURSE),
+  buildPermission('content_libraries.view_library', SCOPE_TYPES.LIBRARY),
+];
+
+const mockCatalogApi = (permissions = defaultPermissions) => {
   const get = jest.fn((url: URL) => Promise.resolve({
     data: {
       count: 0,
@@ -50,10 +55,7 @@ const mockCatalogApi = () => {
       previous: null,
       scope_types: url.searchParams.get('scope_types')?.split(','),
       categories: [],
-      permissions: [
-        buildPermission('courses.view_course', SCOPE_TYPES.COURSE),
-        buildPermission('content_libraries.view_library', SCOPE_TYPES.LIBRARY),
-      ],
+      permissions,
       results: [
         buildRole('course_admin', ['courses.view_course'], SCOPE_TYPES.COURSE),
         buildRole('library_admin', ['content_libraries.view_library'], SCOPE_TYPES.LIBRARY),
@@ -187,6 +189,35 @@ describe('useAuthzCatalog', () => {
       result.current.getScopeCatalog(SCOPE_TYPES.LIBRARY)?.roles.map(({ role }) => role),
     ).toEqual(['library_admin']));
     expect(result.current.getScopeCatalog(SCOPE_TYPES.COURSE)?.roles.map(({ role }) => role)).toEqual(['course_admin']);
+  });
+
+  it('gives each permission its direct and indirect dependencies', async () => {
+    mockPermissions({ course: true });
+    mockCatalogApi([
+      buildPermission('courses.view_course', SCOPE_TYPES.COURSE, { depends_on: [], all_depends_on: [] }),
+      buildPermission('courses.publish_course', SCOPE_TYPES.COURSE, {
+        depends_on: ['courses.edit_course'],
+        all_depends_on: ['courses.edit_course', 'courses.view_course'],
+      }),
+    ]);
+    const { result } = renderUseAuthzCatalog();
+    await waitFor(() => expect(result.current.getScopeCatalog(SCOPE_TYPES.COURSE)).toBeDefined());
+    const publish = result.current.getScopeCatalog(SCOPE_TYPES.COURSE)?.permissions
+      .find(({ id }) => id === 'courses.publish_course');
+    expect(publish).toMatchObject({
+      dependsOn: ['courses.edit_course'],
+      allDependsOn: ['courses.edit_course', 'courses.view_course'],
+    });
+  });
+
+  it('gives a permission no dependencies when the backend does not list them', async () => {
+    mockPermissions({ course: true });
+    mockCatalogApi([buildPermission('courses.view_course', SCOPE_TYPES.COURSE)]);
+    const { result } = renderUseAuthzCatalog();
+    await waitFor(() => expect(result.current.getScopeCatalog(SCOPE_TYPES.COURSE)).toBeDefined());
+    expect(result.current.getScopeCatalog(SCOPE_TYPES.COURSE)?.permissions[0]).toMatchObject({
+      dependsOn: [], allDependsOn: [],
+    });
   });
 
   it('finds a role by its id', async () => {
