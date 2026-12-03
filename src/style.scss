@@ -18,8 +18,9 @@
 
 // Runtime styles for the toast manager.
 .toast-container {
-  // Ensure toast appears above modal
-  z-index: 1000;
+  // Above sticky content (1020), modals (1050) and the sticky alerts of the role permissions
+  // editor and the create role wizard (1200), so a toast is never hidden behind them.
+  z-index: var(--pgn-elevation-zindex-1400);
   // Move toast to the right
   left: auto !important;
   right: var(--pgn-spacing-toast-container-gutter-lg);
