@@ -74,6 +74,12 @@ describe('CreateCustomRole', () => {
     expect(screen.getByText('Shown when administrators assign access.')).toBeInTheDocument();
   });
 
+  it('focuses the role name when it opens', async () => {
+    await openWizard();
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveFocus());
+  });
+
   it('limits the role name to the 255 characters the backend accepts', async () => {
     const user = await openWizard();
     const name = screen.getByRole('textbox', { name: 'Role name' });

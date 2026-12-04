@@ -105,6 +105,9 @@ const NameAndResourceStep = ({
           placeholder={formatMessage(messages['authz.roles.create.wizard.name.placeholder'])}
           isInvalid={showNameError || nameCheckError !== null}
           maxLength={MAX_ROLE_NAME_LENGTH}
+          // The modal's focus lock moves focus here when the wizard opens, since the name comes first.
+          // Back is left alone: the wizard focuses the step itself so the step change is read out.
+          data-autofocus
           // `isInvalid` only styles the field; a taken name is valid to the browser, so it is said here.
           aria-invalid={showNameError}
           required
