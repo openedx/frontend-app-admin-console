@@ -2,7 +2,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { Badge, Icon } from '@openedx/paragon';
 import { Info } from '@openedx/paragon/icons';
 import { CatalogIcon } from '@src/authz-module/catalog';
-import messages from '../../messages';
+import messages from '@src/authz-module/roles-permissions/messages';
 
 export interface CategoryTally {
   id: string;

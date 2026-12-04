@@ -4,7 +4,7 @@ import { Button, Collapsible, Icon } from '@openedx/paragon';
 import { ChevronRight, ExpandMore } from '@openedx/paragon/icons';
 import { CatalogIcon } from '@src/authz-module/catalog';
 import type { Permission } from '@src/authz-module/catalog';
-import messages from '../../messages';
+import messages from '@src/authz-module/roles-permissions/messages';
 import PermissionRow from './PermissionRow';
 
 interface PermissionCategorySectionProps {

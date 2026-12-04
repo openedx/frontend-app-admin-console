@@ -2,7 +2,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
 import { ExpandLess, ExpandMore } from '@openedx/paragon/icons';
 import SearchFilter from '@src/authz-module/components/TableControlBar/SearchFilter';
-import messages from '../../messages';
+import messages from '@src/authz-module/roles-permissions/messages';
 
 interface PermissionsMatrixToolbarProps {
   search: string;

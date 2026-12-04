@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import { Form } from '@openedx/paragon';
 import type { Permission } from '@src/authz-module/catalog';
-import messages from '../../messages';
+import messages from '@src/authz-module/roles-permissions/messages';
 
 interface PermissionRowProps {
   permission: Permission;
