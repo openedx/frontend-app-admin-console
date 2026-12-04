@@ -102,16 +102,8 @@
   }
 
   // Where `.text-truncate` cuts; sized to the design's character budget.
-  .authz-cell-username {
-    max-width: 15rem;
-  }
-
-  // ~24 characters
-  .authz-cell-email {
-    max-width: 17rem;
-  }
-
-  // ~28 characters
+  .authz-cell-username { max-width: 15rem; } // ~24 characters
+  .authz-cell-email { max-width: 17rem; } // ~28 characters
 
   // Paragon has no info IconButton variant. Only the resting color is overridden, so hover
   // and focus keep the primary variant's colors (white icon on the primary background).
@@ -142,25 +134,11 @@
         table-layout: fixed;
       }
 
-      th:has(> .authz-col-username) {
-        width: 16%;
-      }
-
-      th:has(> .authz-col-email) {
-        width: 18%;
-      }
-
-      th:has(> .authz-col-assigned-roles) {
-        width: 46%;
-      }
-
-      th:has(> .authz-col-more-roles) {
-        width: 13%;
-      }
-
-      th:has(> .authz-col-actions) {
-        width: 7%;
-      }
+      th:has(> .authz-col-username) { width: 16%; }
+      th:has(> .authz-col-email) { width: 18%; }
+      th:has(> .authz-col-assigned-roles) { width: 46%; }
+      th:has(> .authz-col-more-roles) { width: 13%; }
+      th:has(> .authz-col-actions) { width: 7%; }
 
       td {
         overflow: hidden;
@@ -200,26 +178,10 @@
         table-layout: fixed;
       }
 
-      th:has(> .authz-col-role) {
-        width: 18%;
-      }
-
-      // Role
-      th:has(> .authz-col-org) {
-        width: 25.5%;
-      }
-
-      // Organization
-      th:has(> .authz-col-permissions) {
-        width: 16%;
-      }
-
-      // "133 granted" and the expand chevron
-      th:has(> .authz-col-actions) {
-        width: 7%;
-      }
-
-      // Actions
+      th:has(> .authz-col-role) { width: 18%; } // Role
+      th:has(> .authz-col-org) { width: 25.5%; } // Organization
+      th:has(> .authz-col-permissions) { width: 16%; } // "133 granted" and the expand chevron
+      th:has(> .authz-col-actions) { width: 7%; } // Actions
     }
   }
 

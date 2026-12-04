@@ -376,6 +376,7 @@ describe('CreateCustomRole', () => {
       await typeNameAndNext(user);
       expect(await screen.findByRole('alert')).toHaveTextContent(text);
       expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveClass('is-invalid');
+      expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveAttribute('aria-invalid', 'true');
       expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveFocus();
       expectNextBlocked();
       expect(getNextButton()).toHaveAccessibleDescription('Change the role name to continue.');
@@ -390,7 +391,7 @@ describe('CreateCustomRole', () => {
       await typeNameAndNext(user);
       expect(await screen.findByRole('alert')).toHaveTextContent('The role name could not be checked. Please try again.');
       expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveFocus();
-      // A failed check says nothing about the name, so Next stays available to retry.
+      expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveAttribute('aria-invalid', 'false');
       expectNextAllowed();
     });
 
@@ -401,6 +402,7 @@ describe('CreateCustomRole', () => {
       expect(await screen.findByRole('alert')).toBeInTheDocument();
       await user.type(screen.getByRole('textbox', { name: 'Role name' }), '2');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveAttribute('aria-invalid', 'false');
       expectNextAllowed();
     });
 

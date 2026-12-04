@@ -106,7 +106,7 @@ const NameAndResourceStep = ({
           isInvalid={showNameError || nameCheckError !== null}
           maxLength={MAX_ROLE_NAME_LENGTH}
           // `isInvalid` only styles the field; a taken name is valid to the browser, so it is said here.
-          aria-invalid={showNameError}
+          aria-invalid={showNameError || nameCheckError === 'taken' || nameCheckError === 'invalid'}
           required
         />
         {showNameError && (
