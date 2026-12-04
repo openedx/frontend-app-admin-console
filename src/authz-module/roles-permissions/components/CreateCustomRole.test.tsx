@@ -74,6 +74,12 @@ describe('CreateCustomRole', () => {
     expect(screen.getByText('Shown when administrators assign access.')).toBeInTheDocument();
   });
 
+  it('focuses the role name when it opens', async () => {
+    await openWizard();
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveFocus());
+  });
+
   it('limits the role name to the 255 characters the backend accepts', async () => {
     const user = await openWizard();
     const name = screen.getByRole('textbox', { name: 'Role name' });
@@ -673,6 +679,15 @@ describe('CreateCustomRole', () => {
       expect(name).toBeInvalid();
     });
 
+    it('does not flag the auto-focused name as missing when it loses focus untouched', async () => {
+      const user = await openWizard();
+      const name = screen.getByRole('textbox', { name: 'Role name' });
+      expect(name).toHaveFocus();
+      await user.click(screen.getByRole('radio', { name: /clone from role/i }));
+      expect(screen.queryByText('Enter a role name.')).not.toBeInTheDocument();
+      expect(name).toHaveAttribute('aria-invalid', 'false');
+      expect(name).not.toHaveClass('is-invalid');
+    });
     it('asks for the role to clone, and focuses its picker', async () => {
       const user = await openWizard();
       await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Course designer');

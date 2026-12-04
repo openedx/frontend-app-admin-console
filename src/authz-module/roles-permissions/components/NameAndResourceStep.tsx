@@ -50,6 +50,8 @@ const NameAndResourceStep = ({
   const nameInputId = `${idPrefix}-name`;
   const startFromCards = useRef<Record<string, HTMLDivElement | null>>({});
   const [isNameTouched, setIsNameTouched] = useState(false);
+  // The name is auto-focused on open, so a blur only counts as touched once the user has interacted with the field.
+  const [hasNameInteraction, setHasNameInteraction] = useState(false);
 
   const formatScopeType = (scopeType: string) => {
     const display = RESOURCE_TYPE_DISPLAY[scopeType];
@@ -101,10 +103,15 @@ const NameAndResourceStep = ({
         <Form.Control
           value={draft.name}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange({ name: e.target.value })}
-          onBlur={() => setIsNameTouched(true)}
+          onMouseDown={() => setHasNameInteraction(true)}
+          onKeyDown={() => setHasNameInteraction(true)}
+          onBlur={() => setIsNameTouched(hasNameInteraction)}
           placeholder={formatMessage(messages['authz.roles.create.wizard.name.placeholder'])}
           isInvalid={showNameError || nameCheckError !== null}
           maxLength={MAX_ROLE_NAME_LENGTH}
+          // The modal's focus lock moves focus here when the wizard opens, since the name comes first.
+          // Back is left alone: the wizard focuses the step itself so the step change is read out.
+          data-autofocus
           // `isInvalid` only styles the field; a taken name is valid to the browser, so it is said here.
           aria-invalid={showNameError || nameCheckError === 'taken' || nameCheckError === 'invalid'}
           required
