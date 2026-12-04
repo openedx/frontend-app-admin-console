@@ -58,6 +58,17 @@ jest.mock('@src/authz-module/data/hooks', () => ({
 
 jest.mock('@src/authz-module/role-assignation-wizard/hooks/useScopePermissions');
 
+// Tested on its own, in CreateCustomRole.test.tsx. The stub shows the role it was opened with,
+// so the table's wiring can be checked.
+jest.mock('./components/CreateCustomRole', () => ({
+  CreateCustomRoleWizard: ({ initialSourceRole, onClose }: { initialSourceRole: string; onClose: () => void }) => (
+    <div role="dialog" aria-label="Create a new role">
+      <p>Cloning {initialSourceRole}</p>
+      <button type="button" onClick={onClose}>Cancel</button>
+    </div>
+  ),
+}));
+
 (globalThis as any).IntersectionObserver = jest.fn().mockImplementation(() => ({
   observe: jest.fn(),
   unobserve: jest.fn(),
@@ -470,6 +481,59 @@ describe('RolesPermissionsTable', () => {
       expect(screen.getByText('Course Admin')).toBeInTheDocument();
       expect(screen.queryByText('The roles and permissions could not be loaded. Please try again later.')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('RolesPermissionsTable — duplicate role', () => {
+  const openRowMenu = async (user: ReturnType<typeof userEvent.setup>, roleName: string) => {
+    await user.click(within(getRow(roleName)).getByRole('button', { name: `More actions for ${roleName}` }));
+  };
+  const getWizard = () => screen.queryByRole('dialog', { name: 'Create a new role' });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseCanManageRoles.mockReturnValue(true);
+    mockViewPermissions();
+    mockRolesPage();
+    mockRoleAssignment();
+  });
+
+  it.each([
+    ['a built-in role', 'Course Admin', 'course_admin'],
+    ['a custom role', 'Library reviewer', 'library_reviewer'],
+  ])('opens the create wizard on %s', async (_, roleName, roleId) => {
+    const user = userEvent.setup();
+    renderTable();
+    expect(getWizard()).not.toBeInTheDocument();
+
+    await openRowMenu(user, roleName);
+    await user.click(screen.getByRole('button', { name: 'Duplicate' }));
+
+    expect(getWizard()).toHaveTextContent(`Cloning ${roleId}`);
+  });
+
+  it('closes the wizard and stays on the table on Cancel', async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await openRowMenu(user, 'Course Admin');
+    await user.click(screen.getByRole('button', { name: 'Duplicate' }));
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(getWizard()).not.toBeInTheDocument();
+    expect(getRow('Course Admin')).toBeInTheDocument();
+  });
+
+  it('disables the item for users who cannot manage roles', async () => {
+    const user = userEvent.setup();
+    mockUseCanManageRoles.mockReturnValue(false);
+    renderTable();
+    await openRowMenu(user, 'Course Admin');
+
+    const item = screen.getByRole('button', { name: 'Duplicate' });
+    expect(item).toBeDisabled();
+    await user.click(item);
+    expect(getWizard()).not.toBeInTheDocument();
   });
 });
 

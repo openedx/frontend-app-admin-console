@@ -11,6 +11,7 @@ import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermi
 import TableFooter from '@src/authz-module/components/TableFooter/TableFooter';
 import { AssignRoleWizard, useAssignableRoleGroups } from '@src/authz-module/role-assignation-wizard';
 import type { SelectedRole } from '@src/authz-module/role-assignation-wizard';
+import { CreateCustomRoleWizard } from './components/CreateCustomRole';
 import LastUpdatedCell from './components/LastUpdatedCell';
 import MembersCell from './components/MembersCell';
 import PermissionsGrantedCell from './components/PermissionsGrantedCell';
@@ -74,6 +75,8 @@ const RolesPermissionsTable = () => {
   } = useAssignableRoleGroups();
   // The role whose "Assign role" item was clicked; the wizard is mounted only while it is set.
   const [roleToAssign, setRoleToAssign] = useState<SelectedRole | null>(null);
+  // The role whose "Duplicate" item was clicked; the create wizard is mounted only while it is set.
+  const [roleToDuplicate, setRoleToDuplicate] = useState<string | null>(null);
 
   const roleAssignment = useMemo(() => {
     // The first of the role's scope types where the user may assign it, if any.
@@ -88,6 +91,7 @@ const RolesPermissionsTable = () => {
           setRoleToAssign({ scopeType, role: role.role });
         }
       },
+      duplicateRole: (role: Role) => setRoleToDuplicate(role.role),
     };
   }, [roleGroups]);
 
@@ -182,6 +186,13 @@ const RolesPermissionsTable = () => {
           roleGroups={roleGroups}
           isLoadingRoles={isLoadingAssignableRoles}
           isRolesError={isAssignableRolesError}
+        />
+      )}
+      {/* Closing it once the copy is created leaves the user on the table, which lists the copy. */}
+      {roleToDuplicate && (
+        <CreateCustomRoleWizard
+          initialSourceRole={roleToDuplicate}
+          onClose={() => setRoleToDuplicate(null)}
         />
       )}
     </RoleAssignmentContext.Provider>

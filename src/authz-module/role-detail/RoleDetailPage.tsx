@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { RoleAssignment } from '@src/types';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
 import {
   Alert, Icon, IconButton, Stack, Tab, Tabs, Dropdown,
@@ -10,10 +10,12 @@ import LoadingPage from '@src/components/LoadingPage';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
 import ResourceTypeTags from '@src/authz-module/components/ResourceTypeTags';
 import LastUpdatedTime from '@src/authz-module/components/LastUpdatedTime';
-import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH } from '@src/authz-module/constants';
+import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH, buildRoleDetailPath } from '@src/authz-module/constants';
 import baseMessages from '@src/authz-module/messages';
 import homeMessages from '@src/authz-module/authz-home/messages';
 import { isCustomRole, useAuthzCatalog } from '@src/authz-module/catalog';
+import type { Role } from '@src/authz-module/catalog';
+import { CreateCustomRoleWizard } from '@src/authz-module/roles-permissions/components/CreateCustomRole';
 import { CustomErrors } from '@src/constants';
 import messages from './messages';
 import AddRoleButton from '../components/AddRoleButton';
@@ -44,6 +46,9 @@ const RoleDetailPage = () => {
   const { hash } = useLocation();
   const { getRole, isLoading, isError } = useAuthzCatalog();
   const canManageRoles = useCanManageRoles();
+  const navigate = useNavigate();
+  // The create wizard is mounted only while open, so each opening starts from this role.
+  const [isDuplicating, setIsDuplicating] = useState(false);
 
   const role = getRole(roleId);
 
@@ -65,6 +70,12 @@ const RoleDetailPage = () => {
 
   const handleDeleteRole = () => {
     console.log('Deleting role:', roleId);
+  };
+
+  // Staying on the source role's page would suggest the copy is this role, so the copy is opened.
+  // The create resolves once the catalog is refetched, so the new page finds the copy.
+  const handleDuplicated = (newRole: Role) => {
+    navigate(buildRoleDetailPath(newRole.role));
   };
 
   if (isLoading) {
@@ -116,7 +127,7 @@ const RoleDetailPage = () => {
               alt={intl.formatMessage(messages['authz.custom.role.more.name.alt'])}
             />
             <Dropdown.Menu className="border-0 rounded shadow" popperConfig={{ strategy: 'fixed' }}>
-              <Dropdown.Item>
+              <Dropdown.Item as="button" onClick={() => setIsDuplicating(true)}>
                 {intl.formatMessage(messages['authz.custom.role.action.duplicate'])}
               </Dropdown.Item>
               <Dropdown.Item onClick={handleDeleteRole}>
@@ -129,7 +140,7 @@ const RoleDetailPage = () => {
       actions={[
         // Adding 2 actions as a stack since we don't want to have a divider between them
         <Stack direction="horizontal" gap={2} key="role-actions">
-          {canManageRoles && !isCustom && <DuplicateRoleButton />}
+          {canManageRoles && !isCustom && <DuplicateRoleButton onClick={() => setIsDuplicating(true)} />}
           <AddRoleButton key="add-role-button" iconBefore={PersonAdd} />
         </Stack>
       ]}
@@ -167,6 +178,13 @@ const RoleDetailPage = () => {
           <RoleComparison scopeType={scopeTypes[0]} />
         </Tab>
       </Tabs>
+      {isDuplicating && (
+        <CreateCustomRoleWizard
+          initialSourceRole={role.role}
+          onClose={() => setIsDuplicating(false)}
+          onCreated={handleDuplicated}
+        />
+      )}
     </AuthZLayout>
   );
 };
