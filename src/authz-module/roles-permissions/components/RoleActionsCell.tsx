@@ -16,22 +16,20 @@ import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 
 /**
  * Built-in roles can only be viewed; custom roles can be edited by users who can manage roles,
- * and are only viewed by the rest. Duplicate is disabled for users who cannot manage roles.
- * Every role has the overflow menu.
+ * and are only viewed by the rest. Every role has the overflow menu.
+ * "Duplicate" opens the create custom role wizard in clone mode with the row's role preselected,
+ * and is disabled for users who cannot manage roles.
  * "Assign role" opens the wizard with the row's role preselected, and is hidden when the user
  * cannot assign that role.
  * Each label names the role, since react-bootstrap names the menu after its toggle and a screen
  * reader user moving through the table must tell the rows apart.
  *
  * "Delete" is for custom roles and users who can manage roles; it opens a confirmation modal.
- *
- * TODO: the view (eye), edit (pencil) and "Duplicate" actions render without handlers; they
- * will be wired in a follow-up ticket.
  */
 const RoleActionsCell = ({ row }: RoleCellProps) => {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
-  const { canAssignRole, assignRole } = useRoleAssignment();
+  const { canAssignRole, assignRole, duplicateRole } = useRoleAssignment();
   const canManageRoles = useCanManageRoles();
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   // Only custom roles are changeable, and only by users who manage roles. Everyone else gets the
@@ -66,7 +64,14 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
         />
         {/* Fixed positioning lets the menu escape the table container's overflow clipping. */}
         <Dropdown.Menu className="border-0 rounded shadow py-3" popperConfig={{ strategy: 'fixed' }}>
-          <Dropdown.Item className="px-4 py-2">{formatMessage(messages['authz.roles.table.action.duplicate'])}</Dropdown.Item>
+          <Dropdown.Item
+            as="button"
+            className="px-4 py-2"
+            disabled={!canManageRoles}
+            onClick={() => duplicateRole(row.original)}
+          >
+            {formatMessage(messages['authz.roles.table.action.duplicate'])}
+          </Dropdown.Item>
           {canAssignRole(row.original) && (
             <Dropdown.Item as="button" className="px-4 py-2" onClick={() => assignRole(row.original)}>
               {formatMessage(messages['authz.roles.table.action.assign'])}
