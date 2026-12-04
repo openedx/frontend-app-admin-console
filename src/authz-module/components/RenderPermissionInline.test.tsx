@@ -16,6 +16,8 @@ const items: CategoryPermissions[] = [
         icon: null,
         categoryId: 'library',
         scopeTypes: ['lib'],
+        dependsOn: [],
+        allDependsOn: [],
       },
       {
         id: 'content_libraries.manage_library_tags',
@@ -24,6 +26,8 @@ const items: CategoryPermissions[] = [
         icon: null,
         categoryId: 'library',
         scopeTypes: ['lib'],
+        dependsOn: [],
+        allDependsOn: [],
       },
     ],
   },

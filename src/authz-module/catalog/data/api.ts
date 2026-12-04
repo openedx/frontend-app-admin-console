@@ -33,6 +33,17 @@ export interface RolesQueryParams {
 }
 
 /**
+ * Gives a permission empty dependency lists when the response has none. openedx-authz only lists
+ * dependencies since openedx-authz#658; on an older backend the wizard then grants exactly what
+ * was chosen instead of failing on a missing field.
+ */
+const withDependencies = (permission: Permission): Permission => ({
+  ...permission,
+  dependsOn: permission.dependsOn ?? [],
+  allDependsOn: permission.allDependsOn ?? [],
+});
+
+/**
  * Fetches one page of roles from the roles endpoint, the one request behind both the roles table
  * and the complete catalog. Search, sort and pagination run on the server, so `count`, `next`
  * and `previous` already reflect the search; an empty search or an unset sort is left out so
@@ -52,7 +63,8 @@ export const getAuthzCatalogPage = async (params: RolesQueryParams): Promise<Get
   url.searchParams.set('page', (params.pageIndex + 1).toString());
   url.searchParams.set('page_size', params.pageSize.toString());
   const { data } = await getAuthenticatedHttpClient().get(url);
-  return camelCaseObject(data);
+  const page: GetAuthzCatalogResponse = camelCaseObject(data);
+  return { ...page, permissions: page.permissions.map(withDependencies) };
 };
 
 /**
