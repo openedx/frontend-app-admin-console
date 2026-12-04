@@ -13,4 +13,10 @@ describe('useRoleAssignment', () => {
     expect(result.current.canAssignRole(role)).toBe(false);
     expect(() => result.current.assignRole(role)).not.toThrow();
   });
+
+  it('opens no duplication without a provider', () => {
+    const { result } = renderHook(() => useRoleAssignment());
+
+    expect(() => result.current.duplicateRole(role)).not.toThrow();
+  });
 });
