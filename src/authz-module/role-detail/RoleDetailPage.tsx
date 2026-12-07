@@ -208,12 +208,14 @@ const RoleDetailPage = () => {
               })}
             </span>
           </Stack>
-          <Alert variant="warning" icon={Warning} className="mt-3 mb-0">
-            {intl.formatMessage(messages['authz.custom.role.members.changes.warning'], {
-              count: userCount,
-              formattedCount: intl.formatNumber(userCount, { minimumIntegerDigits: 2 }),
-            })}
-          </Alert>
+          {userCount > 0 && (
+            <Alert variant="warning" icon={Warning} className="mt-3 mb-0">
+              {intl.formatMessage(messages['authz.custom.role.members.changes.warning'], {
+                count: userCount,
+                formattedCount: intl.formatNumber(userCount, { minimumIntegerDigits: 2 }),
+              })}
+            </Alert>
+          )}
         </div>
       )}
       <Tabs
