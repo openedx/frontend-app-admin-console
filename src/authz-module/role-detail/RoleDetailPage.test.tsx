@@ -39,6 +39,7 @@ jest.mock('@src/authz-module/role-assignation-wizard/hooks/useAssignableRoleGrou
   default: jest.fn(() => ({
     canAssignRole: true,
     roleGroups: [{ scopeType: 'course-v1', roles: [{ role: 'custom-role-123' }] }],
+    getAssignableScopeType: ({ role }) => (role === 'custom-role-123' ? 'course-v1' : undefined),
     isLoading: false,
     isError: false,
   })),

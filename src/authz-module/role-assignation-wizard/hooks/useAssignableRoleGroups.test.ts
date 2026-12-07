@@ -83,6 +83,30 @@ describe('useAssignableRoleGroups', () => {
     expect(result.current.roleGroups).toEqual([]);
   });
 
+  describe('getAssignableScopeType', () => {
+    it('gives the first of the role\'s scope types where the user can assign it', () => {
+      const { result } = renderHook(() => useAssignableRoleGroups());
+      expect(result.current.getAssignableScopeType({
+        role: 'library_admin', scopeTypes: [SCOPE_TYPES.COURSE, SCOPE_TYPES.LIBRARY],
+      })).toBe(SCOPE_TYPES.LIBRARY);
+    });
+
+    it('gives nothing when the user cannot assign the role in any of its scope types', () => {
+      mockUsePermissions.mockReturnValue(allow(SCOPE_TYPES.COURSE));
+      const { result } = renderHook(() => useAssignableRoleGroups());
+      expect(result.current.getAssignableScopeType({
+        role: 'library_admin', scopeTypes: [SCOPE_TYPES.LIBRARY],
+      })).toBeUndefined();
+    });
+
+    it('gives nothing for a role that is not offered', () => {
+      const { result } = renderHook(() => useAssignableRoleGroups());
+      expect(result.current.getAssignableScopeType({
+        role: 'unknown_role', scopeTypes: [SCOPE_TYPES.COURSE],
+      })).toBeUndefined();
+    });
+  });
+
   it('passes the catalog loading and error state through', () => {
     mockAuthzCatalog({ isLoading: true });
 

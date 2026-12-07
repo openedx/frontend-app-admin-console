@@ -30,13 +30,10 @@ const AddRoleButton = ({
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   const {
-    canAssignRole, roleGroups, isLoading: isLoadingRoles, isError: isRolesError,
+    canAssignRole, roleGroups, getAssignableScopeType, isLoading: isLoadingRoles, isError: isRolesError,
   } = useAssignableRoleGroups();
 
-  // The first of the preset role's scope types where the user may assign it, as the roles table does.
-  const presetScopeType = presetRole && roleGroups.find(({ scopeType, roles }) => (
-    presetRole.scopeTypes.includes(scopeType) && roles.some(({ role }) => role === presetRole.role)
-  ))?.scopeType;
+  const presetScopeType = presetRole && getAssignableScopeType(presetRole);
 
   if (!canAssignRole || (presetRole && !presetScopeType)) {
     return null;

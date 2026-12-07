@@ -70,26 +70,20 @@ const RolesPermissionsTable = () => {
   const hasFailedToLoad = !!error && !data;
 
   const {
-    roleGroups, isLoading: isLoadingAssignableRoles, isError: isAssignableRolesError,
+    roleGroups, getAssignableScopeType, isLoading: isLoadingAssignableRoles, isError: isAssignableRolesError,
   } = useAssignableRoleGroups();
   // The role whose "Assign role" item was clicked; the wizard is mounted only while it is set.
   const [roleToAssign, setRoleToAssign] = useState<SelectedRole | null>(null);
 
-  const roleAssignment = useMemo(() => {
-    // The first of the role's scope types where the user may assign it, if any.
-    const getAssignableScopeType = ({ role: roleKey, scopeTypes }: Role) => roleGroups.find(
-      ({ scopeType, roles }) => scopeTypes.includes(scopeType) && roles.some(({ role }) => role === roleKey),
-    )?.scopeType;
-    return {
-      canAssignRole: (role: Role) => getAssignableScopeType(role) !== undefined,
-      assignRole: (role: Role) => {
-        const scopeType = getAssignableScopeType(role);
-        if (scopeType) {
-          setRoleToAssign({ scopeType, role: role.role });
-        }
-      },
-    };
-  }, [roleGroups]);
+  const roleAssignment = useMemo(() => ({
+    canAssignRole: (role: Role) => getAssignableScopeType(role) !== undefined,
+    assignRole: (role: Role) => {
+      const scopeType = getAssignableScopeType(role);
+      if (scopeType) {
+        setRoleToAssign({ scopeType, role: role.role });
+      }
+    },
+  }), [getAssignableScopeType]);
 
   // Only transient failures reach here; each one is reported once, with a retry.
   useEffect(() => {
