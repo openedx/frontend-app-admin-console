@@ -73,51 +73,49 @@ const PermissionsEditor = ({ categories, permissions, selection }: PermissionsEd
   }));
 
   return (
-    <div className="py-4">
-      <Row className="mx-0">
-        <Col xs={12} lg={9} className="px-0 pr-lg-4">
-          <PermissionsMatrixToolbar
-            search={search}
-            onSearchChange={setSearch}
-            areAllExpanded={areAllExpanded}
-            onToggleExpandAll={handleToggleExpandAll}
-            isExpandAllDisabled={isNarrowed}
-          />
-          <div role="status" className="sr-only">
-            {formatMessage(messages['authz.roles.create.wizard.permissions.results.status'], { count: visibleCount })}
-          </div>
-          {visibleGroups.length === 0 && (
-            <p className="text-gray-500">{formatMessage(messages['authz.roles.create.wizard.permissions.empty'])}</p>
-          )}
-          {visibleGroups.map((group) => {
-            const tally = tallies.find(({ id }) => id === group.id)!;
-            return (
-              <PermissionCategorySection
-                key={group.id}
-                title={group.title}
-                icon={group.icon}
-                visiblePermissions={group.visiblePermissions}
-                selectedCount={tally.selected}
-                totalCount={tally.total}
-                isOpen={isOpen(group.id)}
-                onToggleOpen={() => handleToggleOpen(group.id)}
-                isToggleDisabled={isNarrowed}
-                isPermissionOn={(permissionId) => selection.effective.has(permissionId)}
-                isPermissionChosen={(permissionId) => selection.chosen.has(permissionId)}
-                getRequiredByNames={(permissionId) => selection.requiredBy[permissionId]
-                  ?.map((id) => permissionNames.get(id) ?? id)}
-                onTogglePermission={selection.toggle}
-                onSetAll={(isOn) => selection.setCategory(group.visiblePermissions.map(({ id }) => id), isOn)}
-              />
-            );
-          })}
-        </Col>
-        {/* A quarter of the width on large screens; below that it follows the categories. */}
-        <Col xs={12} lg={3} className="px-0">
-          <PermissionsSummary totalSelected={selection.selectedCount} categories={tallies} />
-        </Col>
-      </Row>
-    </div>
+    <Row className="mx-0 py-4">
+      <Col xs={12} lg={9} className="px-0 pr-lg-4">
+        <PermissionsMatrixToolbar
+          search={search}
+          onSearchChange={setSearch}
+          areAllExpanded={areAllExpanded}
+          onToggleExpandAll={handleToggleExpandAll}
+          isExpandAllDisabled={isNarrowed}
+        />
+        <div role="status" className="sr-only">
+          {formatMessage(messages['authz.roles.create.wizard.permissions.results.status'], { count: visibleCount })}
+        </div>
+        {visibleGroups.length === 0 && (
+          <p className="text-gray-500">{formatMessage(messages['authz.roles.create.wizard.permissions.empty'])}</p>
+        )}
+        {visibleGroups.map((group) => {
+          const tally = tallies.find(({ id }) => id === group.id)!;
+          return (
+            <PermissionCategorySection
+              key={group.id}
+              title={group.title}
+              icon={group.icon}
+              visiblePermissions={group.visiblePermissions}
+              selectedCount={tally.selected}
+              totalCount={tally.total}
+              isOpen={isOpen(group.id)}
+              onToggleOpen={() => handleToggleOpen(group.id)}
+              isToggleDisabled={isNarrowed}
+              isPermissionOn={(permissionId) => selection.effective.has(permissionId)}
+              isPermissionChosen={(permissionId) => selection.chosen.has(permissionId)}
+              getRequiredByNames={(permissionId) => selection.requiredBy[permissionId]
+                ?.map((id) => permissionNames.get(id) ?? id)}
+              onTogglePermission={selection.toggle}
+              onSetAll={(isOn) => selection.setCategory(group.visiblePermissions.map(({ id }) => id), isOn)}
+            />
+          );
+        })}
+      </Col>
+      {/* A quarter of the width on large screens; below that it follows the categories. */}
+      <Col xs={12} lg={3} className="px-0">
+        <PermissionsSummary totalSelected={selection.selectedCount} categories={tallies} />
+      </Col>
+    </Row>
   );
 };
 
