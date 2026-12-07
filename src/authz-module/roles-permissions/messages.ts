@@ -411,6 +411,11 @@ const messages = defineMessages({
     defaultMessage: 'Auto-enabled · Required by {requiredBy}',
     description: 'Label of a locked permission the user did not turn on, naming the chosen permissions that need it',
   },
+  'authz.roles.permissions.row.notGranted': {
+    id: 'authz.roles.permissions.row.notGranted',
+    defaultMessage: 'Not granted',
+    description: 'Screen reader text of a permission the role does not grant, in the read-only permissions matrix',
+  },
   'authz.roles.create.wizard.permissions.row.requiredBy': {
     id: 'authz.roles.create.wizard.permissions.row.requiredBy',
     defaultMessage: 'Required by {requiredBy}',

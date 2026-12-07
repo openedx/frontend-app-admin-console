@@ -115,8 +115,10 @@ describe('EditRolePermissions', () => {
     const user = userEvent.setup();
     renderWithAllProviders(<ToastManagerProvider><EditRolePermissions role={standardRole} /></ToastManagerProvider>);
     await user.click(screen.getByRole('button', { name: /expand all/i }));
-    expect(screen.getByText('content_libraries.view_library')).toBeInTheDocument();
-    expect(screen.queryByText('content_libraries.manage_library_team')).not.toBeInTheDocument();
+    expect(screen.getByText('content_libraries.view_library').closest('.permission-row'))
+      .not.toHaveClass('permission-row--not-granted');
+    expect(screen.getByText('content_libraries.manage_library_team').closest('.permission-row'))
+      .toHaveClass('permission-row--not-granted');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
     expect(screen.queryByText(changesTitle)).not.toBeInTheDocument();

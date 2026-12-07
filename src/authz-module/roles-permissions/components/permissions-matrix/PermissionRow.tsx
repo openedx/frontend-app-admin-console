@@ -28,13 +28,27 @@ const PermissionRow = ({
   const lockId = `${idPrefix}-lock`;
   // Nothing moves in a read-only row, so there is no lock to explain.
   const isLocked = !isReadOnly && !!requiredByNames?.length;
+  // Without a switch, a permission the role doesn't grant is shaded so it doesn't read as granted.
+  const isNotGranted = isReadOnly && !isOn;
 
   return (
-    <div className="permission-row d-flex align-items-center justify-content-between border-top border-light-400 px-3 py-2">
+    <div
+      className={`permission-row d-flex align-items-center justify-content-between border-top border-light-400 px-3 py-2${
+        isNotGranted ? ' permission-row--not-granted bg-light-300 text-gray-400' : ''}`}
+    >
       <div className="pr-4">
         <div className="d-flex align-items-center flex-wrap">
           {isReadOnly
-            ? <span className="small mb-0 d-block">{permission.displayName}</span>
+            ? (
+                <span className="small mb-0 d-block">
+                  {permission.displayName}
+                  {isNotGranted && (
+                    <span className="sr-only">
+                      {` (${formatMessage(messages['authz.roles.permissions.row.notGranted'])})`}
+                    </span>
+                  )}
+                </span>
+              )
             : <label htmlFor={idPrefix} className="small mb-0 d-block">{permission.displayName}</label>}
           {isLocked && (
             <span id={lockId} className="x-small bg-warning-100 text-warning-700 rounded-sm px-2 ml-2">
@@ -45,7 +59,9 @@ const PermissionRow = ({
           )}
         </div>
         {permission.description && (
-          <p id={descriptionId} className="x-small text-gray-500 mb-0">{permission.description}</p>
+          <p id={descriptionId} className={`x-small mb-0 ${isNotGranted ? 'text-gray-400' : 'text-gray-500'}`}>
+            {permission.description}
+          </p>
         )}
       </div>
       {!isReadOnly && (

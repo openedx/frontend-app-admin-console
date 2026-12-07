@@ -135,15 +135,33 @@ describe('PermissionsEditor', () => {
   });
 
   describe('read only', () => {
-    it('lists only the granted permissions, without switches or Select all', async () => {
+    const getRow = (name: string) => screen.getByText(name).closest('.permission-row');
+
+    it('lists every permission, without switches or Select all', async () => {
+      const user = renderStep(['edit'], true);
+      await user.click(screen.getByRole('button', { name: /expand all/i }));
+      ['Edit course', 'View course', 'Create course', 'Upload files', 'Use the thing'].forEach((name) => {
+        expect(screen.getByText(name)).toBeInTheDocument();
+      });
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
+    });
+
+    it('shades the permissions the role does not grant, and says so to screen readers', async () => {
       const user = renderStep(['edit'], true);
       await user.click(screen.getByRole('button', { name: /expand all/i }));
       // Edit course is granted, and View course comes with it.
-      expect(screen.getByText('Edit course')).toBeInTheDocument();
-      expect(screen.getByText('View course')).toBeInTheDocument();
-      expect(screen.queryByText('Create course')).not.toBeInTheDocument();
-      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
+      expect(getRow('Edit course')).not.toHaveClass('permission-row--not-granted');
+      expect(getRow('View course')).not.toHaveClass('permission-row--not-granted');
+      expect(getRow('Create course')).toHaveClass('permission-row--not-granted');
+      expect(getRow('Create course')).toHaveTextContent('(Not granted)');
+      expect(getRow('Edit course')).not.toHaveTextContent('Not granted');
+    });
+
+    it('does not shade any permission when the matrix can be edited', async () => {
+      const user = renderStep(['edit']);
+      await user.click(screen.getByRole('button', { name: /expand all/i }));
+      expect(document.querySelector('.permission-row--not-granted')).not.toBeInTheDocument();
     });
 
     it('does not explain locks, since nothing can be turned off', async () => {
@@ -152,11 +170,11 @@ describe('PermissionsEditor', () => {
       expect(screen.queryByText(/'Edit course'/)).not.toBeInTheDocument();
     });
 
-    it('leaves out the categories with nothing granted', () => {
+    it('keeps the categories with nothing granted', () => {
       renderStep(['edit'], true);
-      expect(screen.getByRole('button', { name: 'Course' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Files' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Other' })).not.toBeInTheDocument();
+      ['Course', 'Files', 'Other'].forEach((name) => {
+        expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      });
     });
   });
 

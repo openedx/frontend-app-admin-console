@@ -49,8 +49,6 @@ const PermissionsEditor = ({
 
   const normalizedSearch = search.trim().toLowerCase();
   const matches = (permission: Permission) => {
-    // Without switches, a permission that isn't granted would read as if it were.
-    if (isReadOnly && !selection.effective.has(permission.id)) return false;
     return !normalizedSearch
       || `${permission.displayName} ${permission.description}`.toLowerCase().includes(normalizedSearch);
   };
