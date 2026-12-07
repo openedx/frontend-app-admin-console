@@ -28,8 +28,8 @@ const QUESTION_MESSAGES = {
 /**
  * Confirms revoking one member's role in one scope, then revokes it. Only that assignment is
  * removed; the member keeps the role in other scopes and any other roles. The revoke hook
- * refreshes the members list and the role counts. The modal stays open on failure so the
- * user can retry from the toast or cancel.
+ * refreshes the members list and the role counts. It can't be closed while the request runs,
+ * and stays open on failure so the user can retry from the toast or cancel.
  */
 const RevokeAssignmentModal = ({ assignment, roleName, close }: RevokeAssignmentModalProps) => {
   const intl = useIntl();
@@ -61,6 +61,12 @@ const RevokeAssignmentModal = ({ assignment, roleName, close }: RevokeAssignment
     close();
   };
 
+  // The mutation outlives the assignment shown, so closing mid-request would let the next
+  // member's modal open as "Revoking" and be closed by this request's success.
+  const handleClose = () => {
+    if (!isPending) close();
+  };
+
   const question = assignment && formatAssignmentScopeMessage(intl, QUESTION_MESSAGES, assignment, {
     Bold,
     username: assignment.username,
@@ -73,12 +79,12 @@ const RevokeAssignmentModal = ({ assignment, roleName, close }: RevokeAssignment
     <AlertModal
       title={intl.formatMessage(messages['authz.role.members.revoke.modal.title'])}
       isOpen={assignment !== null}
-      onClose={close}
+      onClose={handleClose}
       size="lg"
       hasCloseButton
       footerNode={(
         <ActionRow>
-          <ModalDialog.CloseButton variant="tertiary">
+          <ModalDialog.CloseButton variant="tertiary" disabled={isPending}>
             {intl.formatMessage(messages['authz.role.members.revoke.modal.button.cancel'])}
           </ModalDialog.CloseButton>
           <StatefulButton

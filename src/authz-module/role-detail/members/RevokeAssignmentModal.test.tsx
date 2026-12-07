@@ -128,6 +128,44 @@ describe('RevokeAssignmentModal', () => {
     expect(await screen.findByRole('button', { name: /Revoking/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
+  describe('while the revoke request runs', () => {
+    let resolveDelete: (value: typeof revokedResponse) => void;
+
+    beforeEach(() => {
+      mockDelete.mockReturnValue(new Promise((resolve) => {
+        resolveDelete = resolve;
+      }));
+    });
+
+    it('cannot be closed with Cancel, the close button or Escape', async () => {
+      const user = userEvent.setup();
+      const { close } = renderModal();
+      await user.click(revokeButton());
+      await screen.findByRole('button', { name: /Revoking/ });
+
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      expect(cancel).toBeDisabled();
+      await user.click(cancel);
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.keyboard('{Escape}');
+
+      expect(close).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('closes once the request succeeds', async () => {
+      const user = userEvent.setup();
+      const { close } = renderModal();
+      await user.click(revokeButton());
+      await screen.findByRole('button', { name: /Revoking/ });
+
+      resolveDelete(revokedResponse);
+
+      await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    });
+  });
+
   it('stays open and shows an error when the server reports the revoke failed', async () => {
     const user = userEvent.setup();
     mockDelete.mockResolvedValue({
