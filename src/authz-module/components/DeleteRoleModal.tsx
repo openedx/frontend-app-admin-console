@@ -121,7 +121,6 @@ const DeleteRoleModal = ({
             state={isPending ? 'pending' : (canDelete ? 'default' : 'unconfirmed')}
             onClick={handleDelete}
             disabledStates={['pending', 'unconfirmed']}
-            disabled={!canDelete}
           />
         </ActionRow>
       )}

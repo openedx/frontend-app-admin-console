@@ -2,7 +2,7 @@ import {
   useInfiniteQuery, useMutation, useQuery, useQueryClient,
 } from '@tanstack/react-query';
 import { appId } from '@src/constants';
-import { invalidateAuthzCatalog, invalidateCatalogRoles } from '@src/authz-module/catalog';
+import { invalidateAuthzCatalog } from '@src/authz-module/catalog';
 import type { Role } from '@src/authz-module/catalog';
 import {
   assignTeamMembersRole, AssignTeamMembersRoleRequest, getTeamMembersAssignments,
@@ -46,8 +46,8 @@ export const useAssignTeamMembersRole = () => {
           predicate: (query) => query.queryKey.includes('teamMembersAssignments'),
         });
         queryClient.invalidateQueries({ queryKey: [...authzQueryKeys.all, 'roleAssignments'] });
-        // The roles table counts each role's members.
-        invalidateCatalogRoles(queryClient);
+        // The roles table and the role detail page count each role's members.
+        invalidateAuthzCatalog(queryClient);
       }
     },
   });
@@ -99,8 +99,8 @@ export const useRevokeUserRoles = () => {
         predicate: (query) => query.queryKey.includes('teamMembersAssignments'),
       });
       queryClient.invalidateQueries({ queryKey: [...authzQueryKeys.all, 'roleAssignments'] });
-      // The roles table counts each role's members.
-      invalidateCatalogRoles(queryClient);
+      // The roles table and the role detail page count each role's members.
+      invalidateAuthzCatalog(queryClient);
     },
   });
 };

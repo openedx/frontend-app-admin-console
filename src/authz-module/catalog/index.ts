@@ -1,5 +1,5 @@
 export {
-  useAuthzCatalog, useCatalogRoles, useCreateCustomRole, invalidateAuthzCatalog, invalidateCatalogRoles,
+  useAuthzCatalog, useCatalogRoles, useCreateCustomRole, invalidateAuthzCatalog,
 } from './data/hooks';
 export { default as CatalogIcon } from './CatalogIcon';
 export { isCustomRole } from './utils';

@@ -18,7 +18,9 @@ const catalogQueryKeys = {
 };
 
 /**
- * Invalidate the catalog of every scope combination after a successful role-definition change.
+ * Invalidate the catalog of every scope combination, and every cached page of the roles table,
+ * after a role definition or its members change. Role assignments change the catalog too: each
+ * role's `userCount` feeds the roles table and the member banner of the role detail page.
  *
  * @example
  * ```tsx
@@ -35,24 +37,6 @@ const catalogQueryKeys = {
  */
 export const invalidateAuthzCatalog = (queryClient: QueryClient) => queryClient.invalidateQueries({
   queryKey: catalogQueryKeys.all,
-});
-
-/**
- * Invalidate every cached page of the roles table after role assignments change, so its
- * member counts follow. Leaves the complete catalog alone: assignments don't change it, and
- * refreshing it would refetch every one of its pages.
- *
- * @example
- * ```tsx
- * const queryClient = useQueryClient();
- * const mutation = useMutation({
- *   mutationFn: assignTeamMembersRole,
- *   onSuccess: () => invalidateCatalogRoles(queryClient),
- * });
- * ```
- */
-export const invalidateCatalogRoles = (queryClient: QueryClient) => queryClient.invalidateQueries({
-  predicate: (query) => query.queryKey.includes('catalog'),
 });
 
 const NO_SCOPE_TYPES: string[] = [];

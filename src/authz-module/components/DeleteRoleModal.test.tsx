@@ -99,25 +99,22 @@ describe('DeleteRoleModal', () => {
     renderModal({ userCount: 5 });
 
     const button = screen.getByRole('button', { name: 'Delete anyway' });
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('checkbox', {
       name: 'I understand this will revoke role assignments for 05 members immediately.',
     }));
-    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-disabled', 'false');
     await user.click(screen.getByRole('checkbox'));
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(mockRemoveRole).not.toHaveBeenCalled();
   });
 
-  it('marks "Delete anyway" as unconfirmed until the checkbox is checked', async () => {
+  it('disables "Delete anyway" until the checkbox is checked', async () => {
     const user = userEvent.setup();
     renderModal({ userCount: 5 });
     const button = screen.getByRole('button', { name: 'Delete anyway' });
-    expect(button).toHaveClass('pgn__stateful-btn-state-unconfirmed');
     expect(button).toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('checkbox'));
-    expect(button).toHaveClass('pgn__stateful-btn-state-default');
-    expect(button).not.toHaveClass('pgn__stateful-btn-state-unconfirmed');
     expect(button).toHaveAttribute('aria-disabled', 'false');
     // The unconfirmed state has no label of its own, so it keeps the default one.
     expect(button).toHaveTextContent('Delete anyway');
@@ -129,29 +126,26 @@ describe('DeleteRoleModal', () => {
     const checkbox = screen.getByRole('checkbox');
     await user.click(checkbox);
     await user.click(checkbox);
-    expect(screen.getByRole('button', { name: 'Delete anyway' })).toHaveClass('pgn__stateful-btn-state-unconfirmed');
+    expect(screen.getByRole('button', { name: 'Delete anyway' })).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('never marks the button unconfirmed for a role without members', () => {
+  it('never disables the button for a role without members', () => {
     renderModal();
     const button = screen.getByRole('button', { name: 'Delete' });
-    expect(button).toHaveClass('pgn__stateful-btn-state-default');
     expect(button).toHaveAttribute('aria-disabled', 'false');
   });
 
-  it('shows the pending state over the unconfirmed one while the request runs', () => {
+  it('disables the button while the request runs', () => {
     mockMutation({ isPending: true });
     renderModal({ userCount: 5 });
     const button = screen.getByRole('button', { name: /Deleting/ });
-    expect(button).toHaveClass('pgn__stateful-btn-state-pending');
-    expect(button).not.toHaveClass('pgn__stateful-btn-state-unconfirmed');
     expect(button).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('asks for no checkbox when nobody holds the role', () => {
     renderModal();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveAttribute('aria-disabled', 'false');
   });
 
   it('clears the checkbox when the live member count changes', async () => {

@@ -160,7 +160,7 @@ describe('useAssignTeamMembersRole', () => {
     expect(result.current.data).toEqual(mockResponse);
   });
 
-  it('refreshes the roles table member counts, but not the full catalog, after assigning', async () => {
+  it('refreshes the roles table and the full catalog member counts after assigning', async () => {
     mockHttpClient().mockReturnValue({
       put: jest.fn().mockResolvedValue({ data: { completed: [], errors: [] } }),
     });
@@ -611,7 +611,7 @@ describe('useRevokeUserRoles', () => {
   invalidateQueriesSpy.mockRestore();
   });
 
-  it('refreshes the roles table member counts, but not the full catalog, after revoking', async () => {
+  it('refreshes the roles table and the full catalog member counts after revoking', async () => {
     mockHttpClient().mockReturnValue({
       delete: jest.fn().mockResolvedValue({ data: { completed: [], errors: [] } }),
     });
