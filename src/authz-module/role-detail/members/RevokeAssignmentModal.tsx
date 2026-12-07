@@ -1,13 +1,17 @@
-import { useIntl } from '@openedx/frontend-base';
 import {
-  ActionRow, AlertModal, Icon, ModalDialog, Stack, StatefulButton,
+  useEffect, useRef, useState, type ReactNode,
+} from 'react';
+import { logError, useIntl } from '@openedx/frontend-base';
+import {
+  ActionRow, Alert, AlertModal, Icon, ModalDialog, Stack, StatefulButton,
 } from '@openedx/paragon';
 import { SpinnerSimple } from '@openedx/paragon/icons';
 import { getAggregateScopeType } from '@src/authz-module/constants';
 import { useRevokeUserRoles } from '@src/authz-module/data/hooks';
 import baseMessages from '@src/authz-module/messages';
 import { formatAssignmentScopeMessage } from '@src/authz-module/utils';
-import { useToastManager } from '@src/components/ToastManager/ToastManagerContext';
+import { ERROR_TOAST_MAP, useToastManager } from '@src/components/ToastManager/ToastManagerContext';
+import { getHttpErrorStatus } from '@src/data/utils';
 import type { RoleAssignment } from '@src/types';
 import messages from '../messages';
 
@@ -28,30 +32,42 @@ const QUESTION_MESSAGES = {
 /**
  * Confirms revoking one member's role in one scope, then revokes it. Only that assignment is
  * removed; the member keeps the role in other scopes and any other roles. The revoke hook
- * refreshes the members list and the role counts. It can't be closed while the request runs,
- * and stays open on failure so the user can retry from the toast or cancel.
+ * refreshes the members list and the role counts. It can't be closed while the request runs.
+ * A failure is shown inside the modal, not as a toast, because the modal blocks the page behind
+ * it, a toast's Retry included; "Revoke access" stays available to try again.
  */
 const RevokeAssignmentModal = ({ assignment, roleName, close }: RevokeAssignmentModalProps) => {
   const intl = useIntl();
-  const { showToast, showErrorToast, Bold, Br } = useToastManager();
+  const { showToast, Bold, Br } = useToastManager();
   const { mutateAsync: revokeUserRoles, isPending } = useRevokeUserRoles();
+  const [revokeError, setRevokeError] = useState<ReactNode>(null);
+  const revokeErrorRef = useRef<HTMLDivElement>(null);
+
+  // Put the alert under the keyboard, so the user hears why the role wasn't revoked.
+  useEffect(() => {
+    if (revokeError) {
+      revokeErrorRef.current?.focus();
+    }
+  }, [revokeError]);
 
   const handleRevoke = async () => {
     if (!assignment) return;
+    setRevokeError(null);
     const { username, scope } = assignment;
     let response;
     try {
       response = await revokeUserRoles({ data: { users: username, role: assignment.role, scope } });
     } catch (error) {
-      showErrorToast(error, handleRevoke);
+      // Same status-to-copy mapping the toasts use, so the wording stays consistent.
+      logError(error as Error);
+      const status = getHttpErrorStatus(error);
+      const { messageId } = (status !== undefined && ERROR_TOAST_MAP[status]) || ERROR_TOAST_MAP.DEFAULT;
+      setRevokeError(intl.formatMessage(baseMessages[messageId], { Bold, Br }));
       return;
     }
     // The endpoint answers 200 and lists per-user failures in `errors`.
     if (response.errors.length) {
-      showToast({
-        type: 'error',
-        message: intl.formatMessage(baseMessages['authz.team.toast.default.error.message'], { Bold, Br }),
-      });
+      setRevokeError(intl.formatMessage(baseMessages['authz.team.toast.default.error.message'], { Bold, Br }));
       return;
     }
     showToast({
@@ -62,9 +78,12 @@ const RevokeAssignmentModal = ({ assignment, roleName, close }: RevokeAssignment
   };
 
   // The mutation outlives the assignment shown, so closing mid-request would let the next
-  // member's modal open as "Revoking" and be closed by this request's success.
+  // member's modal open as "Revoking" and be closed by this request's success. The error is
+  // cleared so the next member's modal doesn't open with it.
   const handleClose = () => {
-    if (!isPending) close();
+    if (isPending) return;
+    setRevokeError(null);
+    close();
   };
 
   const question = assignment && formatAssignmentScopeMessage(intl, QUESTION_MESSAGES, assignment, {
@@ -110,6 +129,11 @@ const RevokeAssignmentModal = ({ assignment, roleName, close }: RevokeAssignment
             isAggregate: String(isAggregate),
           })}
         </p>
+        {revokeError && (
+          <Alert variant="danger" ref={revokeErrorRef} tabIndex={-1} className="mb-0">
+            {revokeError}
+          </Alert>
+        )}
       </Stack>
     </AlertModal>
   );

@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event';
+import userEvent from '@testing-library/user-event';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import { mockHttpClient, renderWithAllProviders } from '@src/testUtils';
 import type { RoleAssignment } from '@src/types';
@@ -166,33 +166,67 @@ describe('RevokeAssignmentModal', () => {
     });
   });
 
-  it('stays open and shows an error when the server reports the revoke failed', async () => {
-    const user = userEvent.setup();
-    mockDelete.mockResolvedValue({
-      data: { completed: [], errors: [{ user_identifiers: 'DwightSchrute', error: 'role_not_found' }] },
+  describe('when the revoke fails', () => {
+    /** The error alert inside the dialog; toasts would sit outside it, under the backdrop. */
+    const findDialogAlert = () => within(screen.getByRole('dialog')).findByRole('alert');
+
+    it.each([
+      [500, /We're experiencing technical difficulties/],
+      [503, /The service is temporarily unavailable/],
+      [undefined, /Something went wrong on our end/],
+    ])('explains a %s error inside the modal and focuses it', async (httpErrorStatus, text) => {
+      const user = userEvent.setup();
+      mockDelete.mockRejectedValue({ customAttributes: { httpErrorStatus } });
+      const { close } = renderModal();
+      await user.click(revokeButton());
+
+      const alert = await findDialogAlert();
+      expect(alert).toHaveTextContent(text);
+      expect(alert).toHaveFocus();
+      expect(close).not.toHaveBeenCalled();
+      // No toast either: the backdrop would cover it.
+      expect(screen.queryByText('Retry')).not.toBeInTheDocument();
     });
-    const { close } = renderModal();
-    await user.click(revokeButton());
 
-    expect(await screen.findByText(/Something went wrong on our end/)).toBeInTheDocument();
-    expect(close).not.toHaveBeenCalled();
-    expect(screen.queryByText('Role revoked successfully.')).not.toBeInTheDocument();
-  });
+    it('explains a failure the server lists in `errors` inside the modal', async () => {
+      const user = userEvent.setup();
+      mockDelete.mockResolvedValue({
+        data: { completed: [], errors: [{ user_identifiers: 'DwightSchrute', error: 'role_not_found' }] },
+      });
+      const { close } = renderModal();
+      await user.click(revokeButton());
 
-  it('stays open and offers a retry that sends the same revoke again', async () => {
-    // The toast root sets pointer-events: none and Paragon's CSS, absent in jsdom, turns them
-    // back on for each toast.
-    const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never });
-    mockDelete.mockRejectedValueOnce({ customAttributes: { httpErrorStatus: 500 } });
-    const { close } = renderModal();
-    await user.click(revokeButton());
-    expect(close).not.toHaveBeenCalled();
+      expect(await findDialogAlert()).toHaveTextContent(/Something went wrong on our end/);
+      expect(close).not.toHaveBeenCalled();
+      expect(screen.queryByText('Role revoked successfully.')).not.toBeInTheDocument();
+    });
 
-    // The open modal hides the rest of the page from the accessibility tree, toasts included.
-    await user.click(await screen.findByText('Retry'));
+    it('sends the same revoke again from "Revoke access", clearing the error', async () => {
+      const user = userEvent.setup();
+      mockDelete.mockRejectedValueOnce({ customAttributes: { httpErrorStatus: 500 } });
+      const { close } = renderModal();
+      await user.click(revokeButton());
+      await findDialogAlert();
 
-    await waitFor(() => expect(close).toHaveBeenCalled());
-    expect(mockDelete).toHaveBeenCalledTimes(2);
-    expect(mockDelete.mock.calls[1][0]).toBe(mockDelete.mock.calls[0][0]);
+      await user.click(revokeButton());
+
+      await waitFor(() => expect(close).toHaveBeenCalled());
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(mockDelete).toHaveBeenCalledTimes(2);
+      expect(mockDelete.mock.calls[1][0]).toBe(mockDelete.mock.calls[0][0]);
+    });
+
+    it('clears the error on Cancel, so the next member does not see it', async () => {
+      const user = userEvent.setup();
+      mockDelete.mockRejectedValue({ customAttributes: { httpErrorStatus: 500 } });
+      const { close } = renderModal();
+      await user.click(revokeButton());
+      await findDialogAlert();
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(close).toHaveBeenCalled();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 });
