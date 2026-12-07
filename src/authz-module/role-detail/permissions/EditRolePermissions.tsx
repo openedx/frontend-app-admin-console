@@ -80,8 +80,9 @@ const EditRolePermissions = ({ role }: EditRolePermissionsProps) => {
     () => (scopeType ? { scopeType, permissions: initialPermissions } : null),
     [scopeType, initialPermissions],
   );
-  // The selection restarts from the seed whenever this id changes, so Cancel changes it.
-  const selection = usePermissionSelection(seed, `${role.role}#${resetCount}`, permissions);
+  // The selection restarts from the seed when its key changes, so Cancel bumps the key.
+  const seedKey = `${role.role}#${resetCount}`;
+  const selection = usePermissionSelection(seed, seedKey, permissions);
   const initialEffective = useMemo(
     () => resolveSelection(initialPermissions, permissions).effective,
     [initialPermissions, permissions],

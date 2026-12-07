@@ -4,27 +4,30 @@ import type { CustomRoleSeed } from '../customRoleDraft';
 import { resolveSelection, setCategorySelection, togglePermission } from '../permissionSelection';
 
 /**
- * Holds the permissions chosen in the create custom role wizard.
+ * Holds the permissions chosen in a permissions matrix: in the create custom role wizard, and
+ * when editing a custom role on its detail page.
  *
- * The wizard calls it, not the permissions step, because the step unmounts on Back and the
- * choices must survive that. The choices restart from the seed when the resource type or the
- * cloned role changes, since the old ones may not apply any more, and are kept otherwise, so a
- * Back and Next round trip, or an edit of the name, loses nothing.
+ * The host calls it, not the matrix, so the choices outlive the matrix: the wizard's permissions
+ * step unmounts on Back. The choices restart from the seed when its resource type or `seedKey`
+ * changes, since the old ones may not apply any more, and are kept otherwise, so a Back and Next
+ * round trip, or an edit of the name, loses nothing.
  *
- * @param seed - What the step starts from, or `null` while the first step is incomplete.
- * @param cloneSourceRole - Id of the role being cloned, which tells two seeds of one resource type apart.
+ * @param seed - What the choices start from, or `null` while there is nothing to start from yet.
+ * @param seedKey - Tells apart seeds of one resource type, so a different one restarts the choices:
+ *   the wizard passes the id of the cloned role, and the role detail page a key it changes to
+ *   discard the edits on Cancel. `null` when there is nothing to tell apart.
  * @param permissions - The permissions of the seed's resource type, which carry the dependencies.
  */
 export const usePermissionSelection = (
   seed: CustomRoleSeed | null,
-  cloneSourceRole: string | null,
+  seedKey: string | null,
   permissions: Permission[],
 ) => {
-  const seedKey = seed ? `${seed.scopeType}|${cloneSourceRole ?? ''}` : '';
+  const selectionKey = seed ? `${seed.scopeType}|${seedKey ?? ''}` : '';
   const [state, setState] = useState<{ key: string; selected: string[] }>({ key: '', selected: [] });
   const selected = useMemo(
-    () => (state.key === seedKey ? state.selected : (seed?.permissions ?? [])),
-    [state, seedKey, seed?.permissions],
+    () => (state.key === selectionKey ? state.selected : (seed?.permissions ?? [])),
+    [state, selectionKey, seed?.permissions],
   );
 
   const { effective, requiredBy } = useMemo(
@@ -32,7 +35,7 @@ export const usePermissionSelection = (
     [selected, permissions],
   );
 
-  const update = (next: string[]) => setState({ key: seedKey, selected: next });
+  const update = (next: string[]) => setState({ key: selectionKey, selected: next });
 
   const chosen = useMemo(() => new Set(selected), [selected]);
   return {
