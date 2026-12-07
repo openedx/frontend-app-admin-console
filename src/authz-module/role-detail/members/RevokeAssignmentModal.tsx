@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import {
   ActionRow, AlertModal, Icon, ModalDialog, Stack, StatefulButton,
 } from '@openedx/paragon';
 import { SpinnerSimple } from '@openedx/paragon/icons';
-import { getAggregateScopeType, getScopeType } from '@src/authz-module/constants';
+import { getAggregateScopeType } from '@src/authz-module/constants';
 import { useRevokeUserRoles } from '@src/authz-module/data/hooks';
 import baseMessages from '@src/authz-module/messages';
+import { formatAssignmentScopeMessage } from '@src/authz-module/utils';
 import { useToastManager } from '@src/components/ToastManager/ToastManagerContext';
 import type { RoleAssignment } from '@src/types';
 import messages from '../messages';
@@ -18,6 +18,12 @@ interface RevokeAssignmentModalProps {
   roleName: string;
   close: () => void;
 }
+
+const QUESTION_MESSAGES = {
+  single: messages['authz.role.members.revoke.modal.body.question'],
+  org: messages['authz.role.members.revoke.modal.body.question.org'],
+  platform: messages['authz.role.members.revoke.modal.body.question.platform'],
+};
 
 /**
  * Confirms revoking one member's role in one scope, then revokes it. Only that assignment is
@@ -55,29 +61,13 @@ const RevokeAssignmentModal = ({ assignment, roleName, close }: RevokeAssignment
     close();
   };
 
-  let question: ReactNode = null;
-  let isAggregate = false;
-  if (assignment) {
-    const values = {
-      Bold,
-      username: assignment.username,
-      role: roleName,
-      scopeType: getScopeType(assignment.scope),
-      org: assignment.orgDisplayName || assignment.org,
-    };
-    // A wildcard scope names no single resource, so the question says what it reaches instead.
-    const aggregateType = getAggregateScopeType(assignment.scope, assignment.org);
-    isAggregate = aggregateType !== null;
-    if (aggregateType === 'org') {
-      question = intl.formatMessage(messages['authz.role.members.revoke.modal.body.question.org'], values);
-    } else if (aggregateType === 'platform') {
-      question = intl.formatMessage(messages['authz.role.members.revoke.modal.body.question.platform'], values);
-    } else {
-      question = intl.formatMessage(messages['authz.role.members.revoke.modal.body.question'], {
-        ...values, scope: assignment.scopeDisplayName || assignment.scope,
-      });
-    }
-  }
+  const question = assignment && formatAssignmentScopeMessage(intl, QUESTION_MESSAGES, assignment, {
+    Bold,
+    username: assignment.username,
+    role: roleName,
+    org: assignment.orgDisplayName || assignment.org,
+  });
+  const isAggregate = !!assignment && getAggregateScopeType(assignment.scope, assignment.org) !== null;
 
   return (
     <AlertModal

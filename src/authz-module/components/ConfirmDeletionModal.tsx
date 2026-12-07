@@ -5,8 +5,14 @@ import {
 import { useIntl } from '@openedx/frontend-base';
 
 import { SpinnerSimple } from '@openedx/paragon/icons';
-import { getAggregateScopeType, getScopeType } from '@src/authz-module/constants';
+import { formatAssignmentScopeMessage } from '@src/authz-module/utils';
 import messages from './messages';
+
+const QUESTION_MESSAGES = {
+  single: messages['authz.team.remove.user.modal.body.1'],
+  org: messages['authz.team.remove.user.modal.body.1.org'],
+  platform: messages['authz.team.remove.user.modal.body.1.platform'],
+};
 
 interface ConfirmDeletionModalProps {
   isOpen: boolean;
@@ -28,22 +34,11 @@ const ConfirmDeletionModal = ({
   isOpen, close, onSave, isDeleting, context,
 }: ConfirmDeletionModalProps) => {
   const intl = useIntl();
-  const values = {
+  const question = formatAssignmentScopeMessage(intl, QUESTION_MESSAGES, context, {
     userName: context.userName,
     role: context.name ?? context.role,
-    scopeType: getScopeType(context.scope),
     org: context.org,
-  };
-  // A wildcard scope names no single resource, so the question says what it reaches instead.
-  const aggregateType = getAggregateScopeType(context.scope, context.org);
-  let question = intl.formatMessage(messages['authz.team.remove.user.modal.body.1'], {
-    ...values, scope: context.scopeDisplayName || context.scope,
   });
-  if (aggregateType === 'org') {
-    question = intl.formatMessage(messages['authz.team.remove.user.modal.body.1.org'], values);
-  } else if (aggregateType === 'platform') {
-    question = intl.formatMessage(messages['authz.team.remove.user.modal.body.1.platform'], values);
-  }
 
   return (
     <AlertModal

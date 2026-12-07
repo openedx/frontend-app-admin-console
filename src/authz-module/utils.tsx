@@ -1,7 +1,10 @@
+import type { IntlShape, MessageDescriptor } from '@openedx/frontend-base';
 import { Icon } from '@openedx/paragon';
 import { FilterList } from '@openedx/paragon/icons';
 import { RESOURCE_ICONS } from './components/constants';
-import { getScopeType, MANAGE_TEAM_ACTIONS, SCOPE_TYPES } from './constants';
+import {
+  getAggregateScopeType, getScopeType, MANAGE_TEAM_ACTIONS, SCOPE_TYPES,
+} from './constants';
 
 /**
  * Returns a header value for a DataTable column that shows a filter icon
@@ -48,6 +51,36 @@ export const getScopeManageActionPermission = (scope: string) => {
     action,
     scope,
   };
+};
+
+/** One wording per kind of scope an assignment can hold. */
+export interface AssignmentScopeMessages {
+  /** A single course or library; receives `{scope}`. */
+  single: MessageDescriptor;
+  /** Every course or library of an organization. */
+  org: MessageDescriptor;
+  /** Every course or library of the platform. */
+  platform: MessageDescriptor;
+}
+
+/**
+ * Formats a sentence about an assignment's scope. A wildcard scope names no single resource,
+ * so the org or platform wording says what it reaches instead. Every wording receives
+ * `{scopeType}` for its courses/libraries select; the single wording also receives `{scope}`,
+ * the display name or, when there is none, the key.
+ */
+export const formatAssignmentScopeMessage = (
+  intl: IntlShape,
+  scopeMessages: AssignmentScopeMessages,
+  { scope, scopeDisplayName, org }: { scope: string; scopeDisplayName?: string; org?: string },
+  values: Record<string, unknown>,
+) => {
+  const scopeValues = { ...values, scopeType: getScopeType(scope) };
+  const aggregateType = getAggregateScopeType(scope, org);
+  if (aggregateType) {
+    return intl.formatMessage(scopeMessages[aggregateType], scopeValues);
+  }
+  return intl.formatMessage(scopeMessages.single, { ...scopeValues, scope: scopeDisplayName || scope });
 };
 
 // "md" is mapped to undefined because Paragon's Form.Control has no "md" size.
