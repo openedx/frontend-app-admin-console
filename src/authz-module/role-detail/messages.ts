@@ -118,7 +118,7 @@ const messages = defineMessages({
   },
   'authz.custom.role.changes.description': {
     id: 'authz.custom.role.changes.description',
-    defaultMessage: 'Your changes will not take effect until you save your progress. Take care with key and value formatting, as validation is not implemented.',
+    defaultMessage: 'Your changes will not take effect until you save your progress.',
     description: 'Body of the warning shown once the scopes of a role are changed and not saved yet',
   },
   'authz.custom.role.changes.save': {

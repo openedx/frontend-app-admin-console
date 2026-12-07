@@ -7,7 +7,13 @@ import {
   authzCatalog, buildCatalogRole, mockAuthzCatalog,
 } from '@src/authz-module/catalog/testUtils';
 import messages from '../messages';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 import EditRolePermissions from './EditRolePermissions';
+
+jest.mock('@src/authz-module/hooks/useCanManageRoles', () => ({
+  useCanManageRoles: jest.fn(),
+}));
+const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
@@ -59,6 +65,7 @@ const makeChange = async (user: ReturnType<typeof userEvent.setup>) => {
 describe('EditRolePermissions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUseCanManageRoles.mockReturnValue(true);
     mockAuthzCatalog({ catalog: { ...authzCatalog, roles: [...authzCatalog.roles, role] } });
   });
 
@@ -122,6 +129,19 @@ describe('EditRolePermissions', () => {
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
     expect(screen.queryByText(changesTitle)).not.toBeInTheDocument();
+  });
+
+  it('shows a custom role read-only to a user who cannot manage roles, so nothing is sent to be rejected', async () => {
+    mockUseCanManageRoles.mockReturnValue(false);
+    const user = renderContent();
+    await user.click(screen.getByRole('button', { name: /expand all/i }));
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
+    expect(screen.getByText('content_libraries.manage_library_team').closest('.permission-row'))
+      .toHaveClass('permission-row--not-granted');
+    expect(screen.queryByText(changesTitle)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: messages['authz.custom.role.changes.save'].defaultMessage }))
+      .not.toBeInTheDocument();
   });
 
   it('renders nothing for a role without a scope type', () => {

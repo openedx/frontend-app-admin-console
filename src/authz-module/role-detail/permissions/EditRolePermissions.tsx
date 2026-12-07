@@ -12,6 +12,7 @@ import { resolveSelection } from '@src/authz-module/roles-permissions/permission
 import baseMessages from '@src/authz-module/messages';
 import { ERROR_TOAST_MAP, useToastManager } from '@src/components/ToastManager/ToastManagerContext';
 import { getHttpErrorStatus } from '@src/data/utils';
+import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 import messages from '../messages';
 
 /**
@@ -47,6 +48,10 @@ const hasSamePermissions = (current: Set<string>, initial: Set<string>) => (
 const EditRolePermissions = ({ role }: EditRolePermissionsProps) => {
   const intl = useIntl();
   const { getScopeCatalog } = useAuthzCatalog();
+  // Only custom roles change, and only staff and superusers can change them (openedx-authz
+  // ADR 0036), as with Duplicate and Delete on the page; everyone else sees the role read-only.
+  const canManageRoles = useCanManageRoles();
+  const isReadOnly = !isCustomRole(role) || !canManageRoles;
   const { showToast, Bold, Br } = useToastManager();
   const updateRole = useUpdateCustomRole();
   const isSaving = updateRole.isPending;
@@ -128,7 +133,7 @@ const EditRolePermissions = ({ role }: EditRolePermissionsProps) => {
         categories={scopeCatalog.categories}
         permissions={permissions}
         selection={selection}
-        isReadOnly={!isCustomRole(role)}
+        isReadOnly={isReadOnly}
       />
       {hasChanges && (
         // Sticks to the bottom of the screen, the save error right above the changes alert.
