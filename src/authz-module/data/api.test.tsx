@@ -10,6 +10,7 @@ import {
   getRoleAssignments,
   validateRoleName,
   deleteRole,
+  getRole,
 } from './api';
 import { SCOPE_TYPES } from '../constants';
 
@@ -197,6 +198,34 @@ describe('API functions', () => {
       expect(result.completed).toHaveLength(1);
       expect(result.errors).toHaveLength(0);
       expect(getAuthenticatedHttpClient).toHaveBeenCalled();
+    });
+  });
+
+  describe('getRole', () => {
+    it('fetches the role and camel-cases it', async () => {
+      const get = jest.fn().mockResolvedValue({ data: { role: 'custom_designer', user_count: 5 } });
+      mockHttpClient().mockReturnValue({ get });
+
+      const result = await getRole('custom_designer');
+
+      expect(get).toHaveBeenCalledWith('http://localhost:8000/api/authz/v1/roles/custom_designer/');
+      expect(result).toEqual({ role: 'custom_designer', userCount: 5 });
+    });
+
+    it('encodes the role id', async () => {
+      const get = jest.fn().mockResolvedValue({ data: {} });
+      mockHttpClient().mockReturnValue({ get });
+
+      await getRole('a/b c');
+
+      expect(get).toHaveBeenCalledWith('http://localhost:8000/api/authz/v1/roles/a%2Fb%20c/');
+    });
+
+    it('propagates the server error', async () => {
+      const error = { response: { status: 404 } };
+      mockHttpClient().mockReturnValue({ get: jest.fn().mockRejectedValue(error) });
+
+      await expect(getRole('missing')).rejects.toBe(error);
     });
   });
 

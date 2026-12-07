@@ -57,6 +57,10 @@ jest.mock('@src/authz-module/data/hooks', () => ({
   useDeleteRole: jest.fn(() => ({
     mutateAsync: jest.fn(), isPending: false, error: null, reset: jest.fn(),
   })),
+  // The live role the delete modal loads: one with members, so it asks to revoke them.
+  useRole: jest.fn(() => ({
+    data: { userCount: 2 }, isFetching: false, isError: false, error: null, refetch: jest.fn(),
+  })),
 }));
 
 jest.mock('@src/authz-module/role-assignation-wizard/hooks/useScopePermissions');

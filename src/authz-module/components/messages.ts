@@ -217,6 +217,11 @@ const messages = defineMessages({
     defaultMessage: 'The members of this role changed while this window was open. Review the count and confirm again.',
     description: 'Alert in the delete role modal when the server refuses because members were assigned since the page loaded',
   },
+  'authz.delete.role.modal.loading': {
+    id: 'authz.delete.role.modal.loading',
+    defaultMessage: 'Checking who holds this role...',
+    description: 'Shown in the delete role modal while the current member count of the role loads',
+  },
   'authz.delete.role.modal.button.delete': {
     id: 'authz.delete.role.modal.button.delete',
     defaultMessage: 'Delete',

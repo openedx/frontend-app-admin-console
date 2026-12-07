@@ -52,7 +52,7 @@ export const invalidateAuthzCatalog = (queryClient: QueryClient) => queryClient.
  * ```
  */
 export const invalidateCatalogRoles = (queryClient: QueryClient) => queryClient.invalidateQueries({
-  queryKey: catalogQueryKeys.allRoles,
+  predicate: (query) => query.queryKey.includes('catalog'),
 });
 
 const NO_SCOPE_TYPES: string[] = [];

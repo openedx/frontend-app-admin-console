@@ -3,7 +3,7 @@ import type { Role } from '@src/authz-module/catalog/types';
 import userEvent from '@testing-library/user-event';
 import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH, ROUTES } from '@src/authz-module/constants';
 import { authzCatalog, mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
-import { useDeleteRole, useRoleAssignments } from '@src/authz-module/data/hooks';
+import { useDeleteRole, useRole, useRoleAssignments } from '@src/authz-module/data/hooks';
 import deleteRoleMessages from '@src/authz-module/components/messages';
 import baseMessages from '@src/authz-module/messages';
 import { renderWithAllProviders } from '@src/testUtils';
@@ -30,6 +30,7 @@ jest.mock('@src/authz-module/catalog/data/hooks', () => ({
 jest.mock('@src/authz-module/data/hooks', () => ({
   useRoleAssignments: jest.fn(),
   useDeleteRole: jest.fn(),
+  useRole: jest.fn(),
 }));
 
 jest.mock('@src/authz-module/role-assignation-wizard/hooks/useAssignableRoleGroups', () => ({
@@ -59,6 +60,7 @@ jest.mock('@src/authz-module/components/TableControlBar/ScopesFilter', () => ({
 
 const mockUseRoleAssignments = useRoleAssignments as jest.Mock;
 const mockUseDeleteRole = useDeleteRole as jest.Mock;
+const mockUseRole = useRole as jest.Mock;
 const mockRemoveRole = jest.fn();
 
 const mockRole: Role = {
@@ -97,6 +99,10 @@ const mockAssignments = {
   refetch: jest.fn(),
 };
 
+// The role the delete modal loads when it opens, with its live member count.
+const mockLiveRole = (liveRole: Role) => mockUseRole.mockReturnValue({
+  data: liveRole, isFetching: false, isError: false, error: null, refetch: jest.fn(),
+});
 const mockCatalogWithRoles = (...roles: Role[]) => mockAuthzCatalog({
   catalog: { ...authzCatalog, roles: [...authzCatalog.roles, ...roles] },
 });
@@ -119,6 +125,7 @@ describe('RoleDetailPage', () => {
     mockUseCanManageRoles.mockReturnValue(true);
     mockCatalogWithRoles(mockRole);
     mockUseRoleAssignments.mockReturnValue(mockAssignments);
+    mockLiveRole(mockRole);
     mockRemoveRole.mockReset().mockResolvedValue(undefined);
     mockUseDeleteRole.mockReturnValue({
       mutateAsync: mockRemoveRole, isPending: false, error: null, reset: jest.fn(),
@@ -199,6 +206,7 @@ describe('RoleDetailPage', () => {
     it('asks to revoke the members of a role that has them', async () => {
       const user = userEvent.setup();
       mockCatalogWithRoles({ ...mockRole, userCount: 3 });
+      mockLiveRole({ ...mockRole, userCount: 3 });
       renderRoleDetail();
 
       await openDeleteModal(user);

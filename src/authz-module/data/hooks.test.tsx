@@ -7,6 +7,7 @@ import {
   useAssignTeamMembersRole,
   useRevokeUserRoles,
   useDeleteRole,
+  useRole,
   useTeamMembersAssignments,
   useRoleAssignments,
   useOrgs,
@@ -176,7 +177,7 @@ describe('useAssignTeamMembersRole', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryState(catalogRolesPageKey)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(true);
   });
 
   it('keeps the roles table member counts when assigning fails', async () => {
@@ -627,7 +628,7 @@ describe('useRevokeUserRoles', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryState(catalogRolesPageKey)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(true);
   });
 });
 
@@ -942,6 +943,57 @@ describe('useCourseAuthoringFlagStates', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
 
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+describe('useRole', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('fetches the role', async () => {
+    const get = jest.fn().mockResolvedValue({ data: { role: 'custom_designer', userCount: 5 } });
+    mockHttpClient().mockReturnValue({ get });
+
+    const { result } = renderHook(() => useRole('custom_designer'), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(get).toHaveBeenCalledWith('http://localhost:8000/api/authz/v1/roles/custom_designer/');
+    expect(result.current.data).toEqual({ role: 'custom_designer', userCount: 5 });
+  });
+
+  it('does not fetch while disabled or without a role', () => {
+    const get = jest.fn();
+    mockHttpClient().mockReturnValue({ get });
+
+    renderHook(() => useRole('custom_designer', false), { wrapper: createWrapper() });
+    renderHook(() => useRole(''), { wrapper: createWrapper() });
+
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('asks the server again each time it is enabled instead of reusing the cached count', async () => {
+    const get = jest.fn()
+      .mockResolvedValueOnce({ data: { role: 'custom_designer', userCount: 2 } })
+      .mockResolvedValueOnce({ data: { role: 'custom_designer', userCount: 5 } });
+    mockHttpClient().mockReturnValue({ get });
+    const wrapper = createWrapper();
+
+    const first = renderHook(() => useRole('custom_designer'), { wrapper });
+    await waitFor(() => expect(first.result.current.data?.userCount).toBe(2));
+    first.unmount();
+    const second = renderHook(() => useRole('custom_designer'), { wrapper });
+
+    await waitFor(() => expect(second.result.current.data?.userCount).toBe(5));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('exposes the error when the request fails', async () => {
+    mockHttpClient().mockReturnValue({ get: jest.fn().mockRejectedValue(new Error('boom')) });
+
+    const { result } = renderHook(() => useRole('custom_designer'), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });
 

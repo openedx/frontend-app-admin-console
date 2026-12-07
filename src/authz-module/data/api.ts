@@ -3,6 +3,7 @@ import {
 } from '@src/types';
 import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import { getApiUrl } from '@src/data/utils';
+import type { Role } from '@src/authz-module/catalog';
 
 export interface QuerySettings {
   roles: string | null;
@@ -173,10 +174,17 @@ export const revokeUserRoles = async (
 };
 
 /**
+ * Fetches one role, with `userCount` as it is on the server right now.
+ */
+export const getRole = async (role: string): Promise<Role> => {
+  const url = new URL(getApiUrl(`/api/authz/v1/roles/${encodeURIComponent(role)}/`));
+  const { data } = await getAuthenticatedHttpClient().get(url.toString());
+  return camelCaseObject(data);
+};
+/**
  * Removes a custom role (openedx-authz ADR 0036). A role with members is only removed when
- * `revokeAssignments` is set, which also revokes their access; otherwise the server answers 409
- * and removes nothing, so a member added after the page loaded is never revoked unseen.
- * Static roles answer 400 and unknown roles 404.
+ * `revokeAssignments` is set, which also revokes their access.
+ *  * Static roles answer 400 and unknown roles 404.
  */
 export const deleteRole = async ({ role, revokeAssignments = false }: DeleteRoleRequest): Promise<void> => {
   const url = new URL(getApiUrl(`/api/authz/v1/roles/${encodeURIComponent(role)}/`));
