@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { RoleAssignment } from '@src/types';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
@@ -21,6 +21,7 @@ import DeleteRoleModal from '../components/DeleteRoleModal';
 import DuplicateRoleButton from '../components/DuplicateRoleButton';
 import { useCanManageRoles } from '../hooks/useCanManageRoles';
 import RoleMembersTable from './members/RoleMembersTable';
+import RevokeAssignmentModal from './members/RevokeAssignmentModal';
 import RolesPermissions from './permissions/RolesPermissions';
 import RolePermissionEditor from './permissions/RolePermissionEditor';
 
@@ -61,10 +62,9 @@ const RoleDetailPage = () => {
     },
   ], [intl]);
 
-  // TODO: add delete actions on actions epic
-  const handleDeleteMember = (member: RoleAssignment) => {
-    console.log('Deleting member:', member);
-  };
+  const [assignmentToRevoke, setAssignmentToRevoke] = useState<RoleAssignment | null>(null);
+  const handleDeleteMember = useCallback((member: RoleAssignment) => setAssignmentToRevoke(member), []);
+  const handleCloseRevokeModal = useCallback(() => setAssignmentToRevoke(null), []);
 
   const handleDeleteRole = () => setIsDeleteRoleOpen(true);
 
@@ -160,6 +160,11 @@ const RoleDetailPage = () => {
       >
         <Tab eventKey={ROLE_DETAIL_TABS.MEMBERS} title={intl.formatMessage(messages['authz.custom.role.tabs.members'])} className="page-band py-3">
           <RoleMembersTable scopeTypes={scopeTypes} onDelete={handleDeleteMember} />
+          <RevokeAssignmentModal
+            assignment={assignmentToRevoke}
+            roleName={displayName}
+            close={handleCloseRevokeModal}
+          />
         </Tab>
         <Tab id="role-permissions-tab" eventKey={ROLE_DETAIL_TABS.PERMISSIONS} title={intl.formatMessage(messages['authz.custom.role.tabs.permissions'])} className="page-band py-3">
           <RolePermissionEditor />

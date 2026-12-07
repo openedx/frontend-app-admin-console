@@ -1,9 +1,11 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { Role } from '@src/authz-module/catalog/types';
 import userEvent from '@testing-library/user-event';
 import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH, ROUTES } from '@src/authz-module/constants';
 import { authzCatalog, mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
-import { useDeleteRole, useRole, useRoleAssignments } from '@src/authz-module/data/hooks';
+import {
+  useDeleteRole, useRevokeUserRoles, useRole, useRoleAssignments,
+} from '@src/authz-module/data/hooks';
 import deleteRoleMessages from '@src/authz-module/components/messages';
 import baseMessages from '@src/authz-module/messages';
 import { renderWithAllProviders } from '@src/testUtils';
@@ -31,6 +33,11 @@ jest.mock('@src/authz-module/data/hooks', () => ({
   useRoleAssignments: jest.fn(),
   useDeleteRole: jest.fn(),
   useRole: jest.fn(),
+  useRevokeUserRoles: jest.fn(),
+}));
+
+jest.mock('@src/authz-module/hooks/useCourseAuthoringFlag', () => ({
+  useCourseAuthoringFlag: () => ({ isCourseEnabled: () => true }),
 }));
 
 jest.mock('@src/authz-module/role-assignation-wizard/hooks/useAssignableRoleGroups', () => ({
@@ -62,6 +69,8 @@ const mockUseRoleAssignments = useRoleAssignments as jest.Mock;
 const mockUseDeleteRole = useDeleteRole as jest.Mock;
 const mockUseRole = useRole as jest.Mock;
 const mockRemoveRole = jest.fn();
+const mockRevokeUserRoles = jest.fn();
+(useRevokeUserRoles as jest.Mock).mockReturnValue({ mutateAsync: mockRevokeUserRoles, isPending: false });
 
 const mockRole: Role = {
   role: 'custom-role-123',
@@ -402,20 +411,47 @@ describe('RoleDetailPage', () => {
     expect(permissionsTab).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('calls handleDeleteMember when delete member button is clicked', async () => {
-    const user = userEvent.setup();
-    renderRoleDetail();
+  describe('revoking a member', () => {
+    const revokeAltName = messages['authz.role.members.table.action.delete.alt'].defaultMessage
+      .replace('{username}', 'instructor1');
 
-    // Find delete button for a member (use the second button in the actions cell, after view button)
-    const pattern = new RegExp(messages['authz.role.members.table.action.delete.alt'].defaultMessage.replace('{username}', '.*'));
-    const deleteButtons = screen.getAllByRole('button', { name: pattern });
-    expect(deleteButtons.length).toBeGreaterThan(0);
-    expect(deleteButtons[0]).toBeEnabled();
+    beforeEach(() => {
+      mockRevokeUserRoles.mockReset().mockResolvedValue({ completed: [], errors: [] });
+    });
 
-    // TODO: Update this test when delete member is fully implemented.
-    // Currently handleDeleteMember just logs to console; this should verify actual deletion behavior.
-    await user.click(deleteButtons[0]);
-    expect(deleteButtons[0]).toBeInTheDocument();
+    it.each([
+      ['custom', 'user_defined' as const],
+      ['built-in', 'static' as const],
+    ])('revokes the clicked assignment of a %s role', async (_kind, definitionKind) => {
+      const user = userEvent.setup();
+      mockCatalogWithRoles({ ...mockRole, definitionKind });
+      renderRoleDetail();
+
+      await user.click(screen.getByRole('button', { name: revokeAltName }));
+      const dialog = screen.getByRole('dialog', { name: messages['authz.role.members.revoke.modal.title'].defaultMessage });
+      expect(dialog).toHaveTextContent(
+        'Are you sure you want to remove instructor1 from the Custom Instructor role in Demo Course?',
+      );
+
+      await user.click(within(dialog).getByRole('button', { name: 'Revoke access' }));
+
+      expect(mockRevokeUserRoles).toHaveBeenCalledWith({
+        data: { users: 'instructor1', role: 'custom-role-123', scope: 'course-v1:OpenedX+DemoX+Demo' },
+      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.getByText('Role revoked successfully.')).toBeInTheDocument();
+    });
+
+    it('closes the modal on Cancel without revoking', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+
+      await user.click(screen.getByRole('button', { name: revokeAltName }));
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(mockRevokeUserRoles).not.toHaveBeenCalled();
+    });
   });
 
   describe('when the role cannot be shown', () => {
