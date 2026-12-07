@@ -31,6 +31,32 @@ const defaultProps = {
 const roleGroup = (name: string) => screen.getByRole('group', { name });
 
 describe('SelectUsersAndRoleStep', () => {
+  describe('with the role locked', () => {
+    const lockedProps = {
+      ...defaultProps,
+      selectedRole: { scopeType: SCOPE_TYPES.LIBRARY, role: 'library_admin' },
+      isRoleLocked: true,
+    };
+
+    it('shows the selected role as a disabled select, named by the roles heading', () => {
+      renderWrapper(<SelectUsersAndRoleStep {...lockedProps} />);
+      const select = screen.getByRole('combobox', { name: 'Roles' });
+      expect(select).toBeDisabled();
+      expect(select).toHaveDisplayValue('Library Admin');
+    });
+
+    it('does not offer the other roles', () => {
+      renderWrapper(<SelectUsersAndRoleStep {...lockedProps} />);
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(screen.queryByText('Course Admin')).not.toBeInTheDocument();
+    });
+
+    it('shows no select while the locked role is not among the offered roles', () => {
+      renderWrapper(<SelectUsersAndRoleStep {...lockedProps} roleGroups={[]} />);
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    });
+  });
+
   beforeEach(() => jest.clearAllMocks());
 
   it('renders the users input section', () => {

@@ -33,11 +33,12 @@ jest.mock('@src/authz-module/data/hooks', () => ({
   useRole: jest.fn(),
 }));
 
+// The user can assign the role on the page, in courses.
 jest.mock('@src/authz-module/role-assignation-wizard/hooks/useAssignableRoleGroups', () => ({
   __esModule: true,
   default: jest.fn(() => ({
     canAssignRole: true,
-    roleGroups: [],
+    roleGroups: [{ scopeType: 'course-v1', roles: [{ role: 'custom-role-123' }] }],
     isLoading: false,
     isError: false,
   })),
@@ -45,7 +46,14 @@ jest.mock('@src/authz-module/role-assignation-wizard/hooks/useAssignableRoleGrou
 
 jest.mock('@src/authz-module/role-assignation-wizard/AssignRoleWizard', () => ({
   __esModule: true,
-  default: () => <div>Assign Role Wizard</div>,
+  // Shows what the wizard is opened with, so the preset role can be checked.
+  default: ({ initialRole, isRoleLocked }) => (
+    <div>
+      Assign Role Wizard
+      <span data-testid="wizard-initial-role">{initialRole ? `${initialRole.scopeType}:${initialRole.role}` : ''}</span>
+      <span data-testid="wizard-role-locked">{String(!!isRoleLocked)}</span>
+    </div>
+  ),
 }));
 
 jest.mock('@src/authz-module/components/DuplicateRoleButton', () => ({
@@ -69,7 +77,7 @@ const mockRole: Role = {
   description: 'Custom Instructor role',
   definitionKind: 'user_defined',
   permissions: [],
-  scopeTypes: [],
+  scopeTypes: ['course-v1'],
   userCount: 0,
   updatedAt: null,
   icon: null,
@@ -165,9 +173,22 @@ describe('RoleDetailPage', () => {
     const assignButton = screen.getByRole('button', { name: baseMessages['authz.management.assign.role.title'].defaultMessage });
     await user.click(assignButton);
 
-    // The wizard should be in the DOM (can verify by checking for wizard-specific elements)
-    // Note: Full wizard testing would depend on its implementation
-    expect(assignButton).toBeInTheDocument();
+    expect(screen.getByText('Assign Role Wizard')).toBeInTheDocument();
+  });
+
+  it('opens the assign role wizard with the role on the page selected and locked', async () => {
+    const user = userEvent.setup();
+    renderRoleDetail();
+    await user.click(screen.getByRole('button', { name: baseMessages['authz.management.assign.role.title'].defaultMessage }));
+    expect(screen.getByTestId('wizard-initial-role')).toHaveTextContent('course-v1:custom-role-123');
+    expect(screen.getByTestId('wizard-role-locked')).toHaveTextContent('true');
+  });
+
+  it('hides the assign members button when the user cannot assign the role on the page', () => {
+    mockCatalogWithRoles({ ...mockRole, role: 'other-role', displayName: 'Other role' });
+    renderRoleDetail('other-role');
+    expect(screen.getByRole('heading', { name: 'Other role' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: baseMessages['authz.management.assign.role.title'].defaultMessage })).not.toBeInTheDocument();
   });
 
   it('opens more actions menu when dropdown button is clicked', async () => {

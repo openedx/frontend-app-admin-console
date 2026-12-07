@@ -34,6 +34,8 @@ interface AssignRoleWizardProps {
    * and is ignored unless it is one of `roleGroups`.
    */
   initialRole?: SelectedRole;
+  /** Keeps `initialRole` selected and shows it without the other roles, so it can't change. */
+  isRoleLocked?: boolean;
   // The roles the user can assign, grouped by scope type.
   roleGroups?: RoleGroup[];
   isLoadingRoles?: boolean;
@@ -71,7 +73,8 @@ const getInitialState = (initialUsers: string, initialRole: SelectedRole | null)
  * header, steps and action rows go into three modal slots that share one context.
  */
 const AssignRoleWizard = ({
-  isOpen, onClose, initialUsers = '', initialRole, roleGroups = [], isLoadingRoles = false, isRolesError = false,
+  isOpen, onClose, initialUsers = '', initialRole, isRoleLocked = false, roleGroups = [], isLoadingRoles = false,
+  isRolesError = false,
 }: AssignRoleWizardProps) => {
   const intl = useIntl();
   const { showToast, Bold, Br } = useToastManager();
@@ -357,6 +360,7 @@ const AssignRoleWizard = ({
               isRolesError={isRolesError}
               invalidUsers={invalidUsers}
               inputRef={usersInputRef}
+              isRoleLocked={isRoleLocked}
             />
           </div>
         </Stepper.Step>
