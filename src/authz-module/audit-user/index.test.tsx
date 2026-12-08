@@ -1,5 +1,5 @@
 import {
-  render, screen, waitFor, act,
+  render, screen, waitFor, act, within,
 } from '@testing-library/react';
 import { IntlProvider, SiteContext } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
@@ -62,7 +62,7 @@ const loadedCourseAuthoringFlag = (isCourseEnabled: (scope: string) => boolean) 
 jest.mock('@src/authz-module/data/hooks', () => ({
   ...jest.requireActual('@src/authz-module/data/hooks'),
   useRevokeUserRoles: () => ({
-    mutate: mockRevokeUserRoles,
+    mutateAsync: mockRevokeUserRoles,
     isPending: false,
   }),
   useUserAssignedRoles: jest.fn(),
@@ -127,11 +127,12 @@ describe('AuditUserPage', () => {
     mockIsCourseViewAllowed.mockReturnValue(true);
     mockIsCourseEnabled.mockReturnValue(true);
     mockUseCourseAuthoringFlag.mockReturnValue(loadedCourseAuthoringFlag(mockIsCourseEnabled));
-    // Set up default mock behavior for useRevokeUserRoles
-    mockRevokeUserRoles.mockImplementation((_variables, { onSuccess }) => {
-      // Simulate successful deletion by default
-      onSuccess({ errors: [], completed: ['role1'] });
+    (useValidateUserPermissionsNonSuspense as jest.Mock).mockReturnValue({
+      data: [{ scope: 'lib:test', allowed: true }],
+      isLoading: false,
     });
+    // Set up default mock behavior for useRevokeUserRoles
+    mockRevokeUserRoles.mockResolvedValue({ errors: [], completed: ['role1'] });
   });
 
   it('renders user info and table when data is loaded', async () => {
@@ -434,14 +435,10 @@ describe('AuditUserPage', () => {
     });
   });
 
-  it('shows error toast when role revocation succeeds but returns errors', async () => {
-    // Override mock for this specific test case
-    mockRevokeUserRoles.mockImplementation((_, { onSuccess }) => {
-      // Call onSuccess immediately with errors
-      onSuccess({
-        errors: ['Failed to revoke user role'],
-        completed: [],
-      });
+  it('shows an error inside the modal when role revocation succeeds but returns errors', async () => {
+    mockRevokeUserRoles.mockResolvedValue({
+      errors: ['Failed to revoke user role'],
+      completed: [],
     });
 
     mockHttpClient().mockReturnValue({
@@ -472,17 +469,13 @@ describe('AuditUserPage', () => {
       await user.click(removeButton);
     });
 
-    await waitFor(() => {
-      expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
-    });
+    const alert = await within(screen.getByRole('dialog')).findByRole('alert');
+    expect(alert).toHaveTextContent(/something went wrong/i);
+    expect(screen.queryByText(/role has been successfully removed/i)).not.toBeInTheDocument();
   });
 
-  it('shows error toast with retry when role revocation fails', async () => {
-    // Override mock for this specific test case
-    mockRevokeUserRoles.mockImplementation((_variables, { onError }) => {
-      // Call onError immediately to simulate failure
-      onError(new Error('Network error'));
-    });
+  it('shows an error inside the modal, which stays open, when role revocation fails', async () => {
+    mockRevokeUserRoles.mockRejectedValue(new Error('Network error'));
 
     mockHttpClient().mockReturnValue({
       get: jest
@@ -512,10 +505,10 @@ describe('AuditUserPage', () => {
       await user.click(removeButton);
     });
 
-    await waitFor(() => {
-      expect(screen.getByText(/something went wrong on our end/i)).toBeInTheDocument();
-      expect(screen.getByText(/try again later/i)).toBeInTheDocument();
-    });
+    const alert = await within(screen.getByRole('dialog')).findByRole('alert');
+    expect(alert).toHaveTextContent(/something went wrong on our end/i);
+    expect(alert).toHaveTextContent(/try again later/i);
+    expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument();
   });
 
   it('shows the extra warning when rolesCount is 1', async () => {
@@ -555,6 +548,40 @@ describe('AuditUserPage', () => {
     await waitFor(() => {
       expect(screen.getByText(/this is the user's only role/i)).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ['lib:test', 'Test Library', /from the user “johndoe” in the scope Test Library\?/],
+    ['lib:test', '', /from the user “johndoe” in the scope lib:test\?/],
+    ['lib:TestOrg:*', '', /from the user “johndoe” for all libraries in the organization TestOrg\?/],
+    ['course-v1:*', '', /from the user “johndoe” for all courses on the platform\?/],
+  ])('asks about removing the role in %s (display name "%s")', async (scope, scopeDisplayName, question) => {
+    (useUserAccount as jest.Mock).mockReturnValue({
+      data: mockUser, isLoading: false, isError: false, error: null,
+    });
+    (useUserAssignedRoles as jest.Mock).mockReturnValue({
+      data: {
+        ...mockAssignments,
+        count: 2,
+        results: [{
+          ...mockAssignments.results[0], scope, scopeDisplayName, org: scope === 'course-v1:*' ? '*' : 'TestOrg',
+        }],
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+    (useValidateUserPermissionsNonSuspense as jest.Mock).mockReturnValue({
+      data: [{ scope, allowed: true }], isLoading: false,
+    });
+
+    renderWithRouter();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /delete role action/i }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Remove role?' });
+    expect(dialog).toHaveTextContent(question);
+    expect(dialog).not.toHaveTextContent(/this is the user's only role/i);
   });
 
   it('handles undefined data from useUserAssignedRoles with default destructuring', async () => {

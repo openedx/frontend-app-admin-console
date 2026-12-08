@@ -22,7 +22,6 @@ import {
 } from '@src/authz-module/components/TableCells';
 import { useQuerySettings } from '@src/authz-module/hooks/useQuerySettings';
 import { useRevokeUserRoles, useUserAssignedRoles } from '@src/authz-module/data/hooks';
-import type { RevokeUserRolesRequest } from '@src/authz-module/data/api';
 import { RoleToDelete } from '@src/types';
 import { useToastManager } from '@src/components/ToastManager/ToastManagerContext';
 import UserPermissions from '@src/authz-module/components/UserPermissions';
@@ -31,10 +30,20 @@ import RolesFilter from '@src/authz-module/components/TableControlBar/RolesFilte
 import TableControlBar from '@src/authz-module/components/TableControlBar/TableControlBar';
 import messages from './messages';
 import ConfirmDeletionModal from '@src/authz-module/components/ConfirmDeletionModal';
-import { getCellHeader, getScopeManageActionPermission } from '@src/authz-module/utils';
+import componentMessages from '@src/authz-module/components/messages';
+import {
+  formatAssignmentScopeMessage, getCellHeader, getScopeManageActionPermission,
+} from '@src/authz-module/utils';
+
+const REMOVE_QUESTION_MESSAGES = {
+  single: componentMessages['authz.team.remove.user.modal.body.1'],
+  org: componentMessages['authz.team.remove.user.modal.body.1.org'],
+  platform: componentMessages['authz.team.remove.user.modal.body.1.platform'],
+};
 
 const AuditUserPage = () => {
-  const { formatMessage } = useIntl();
+  const intl = useIntl();
+  const { formatMessage } = intl;
   const [columnsWithFiltersApplied, setColumnsWithFiltersApplied] = useState<string[]>([]);
   const { username } = useParams();
   const { authenticatedUser } = useContext(SiteContext);
@@ -62,10 +71,8 @@ const AuditUserPage = () => {
   const isLoadingUserAssignments = isLoadingAssignments || (!isRolesFilterReady && isLoadingCatalog);
   const [roleToDelete, setRoleToDelete] = useState<RoleToDelete | null>(null);
   const [showConfirmDeletionModal, setShowConfirmDeletionModal] = useState(false);
-  const {
-    showToast, showErrorToast, Bold, Br,
-  } = useToastManager();
-  const { mutate: revokeUserRoles, isPending: isRevokingUserRolePending } = useRevokeUserRoles();
+  const { showToast } = useToastManager();
+  const { mutateAsync: revokeUserRoles, isPending: isRevokingUserRolePending } = useRevokeUserRoles();
 
   const deletePermissions = useMemo(() => {
     const uniqueScopes = [...new Set(userAssignments.map(assignment => assignment.scope))];
@@ -172,62 +179,49 @@ const AuditUserPage = () => {
     setShowConfirmDeletionModal(false);
   };
 
-  const handleRevokeUserRole = () => {
+  const handleRevokeUserRole = async () => {
     if (!user || !roleToDelete) return;
 
-    const data = {
-      users: user.username,
-      role: roleToDelete.role,
-      scope: roleToDelete.scope,
-    };
+    const response = await revokeUserRoles({
+      data: {
+        users: user.username,
+        role: roleToDelete.role,
+        scope: roleToDelete.scope,
+        querySettings,
+      },
+    });
+    // The endpoint answers 200 and lists per-user failures in `errors`.
+    if (response.errors.length) {
+      throw new Error(`Could not revoke ${roleToDelete.role} in ${roleToDelete.scope} from ${user.username}`);
+    }
 
-    const runRevokeRole = (variables: { data: RevokeUserRolesRequest }) => {
-      const variablesData = {
-        data: {
-          ...variables.data,
-          querySettings,
+    const remainingRolesCount = count ? count - 1 : 0;
+    showToast({
+      message: formatMessage(
+        baseMessages['authz.team.remove.user.toast.success.description'],
+        {
+          role: roleToDelete.name ?? roleToDelete.role,
+          rolesCount: remainingRolesCount,
         },
-
-      };
-      revokeUserRoles(variablesData, {
-        onSuccess: (response) => {
-          const { errors } = response;
-
-          if (errors.length) {
-            showToast({
-              type: 'error',
-              message: formatMessage(
-                baseMessages['authz.team.toast.default.error.message'],
-                { Bold, Br },
-              ),
-            });
-            return;
-          }
-
-          const remainingRolesCount = count ? count - 1 : 0;
-          showToast({
-            message: formatMessage(
-              baseMessages['authz.team.remove.user.toast.success.description'],
-              {
-                role: roleToDelete.name ?? roleToDelete.role,
-                rolesCount: remainingRolesCount,
-              },
-            ),
-            type: 'success',
-          });
-          handleCloseConfirmDeletionModal();
-          if (remainingRolesCount === 0) {
-            navigate(AUTHZ_HOME_PATH);
-          }
-        },
-        onError: (error, retryVariables) => {
-          showErrorToast(error, () => runRevokeRole(retryVariables));
-        },
-      });
-    };
-
-    runRevokeRole({ data });
+      ),
+      type: 'success',
+    });
+    handleCloseConfirmDeletionModal();
+    if (remainingRolesCount === 0) {
+      navigate(AUTHZ_HOME_PATH);
+    }
   };
+
+  const removeQuestion = roleToDelete && formatAssignmentScopeMessage(
+    intl,
+    REMOVE_QUESTION_MESSAGES,
+    roleToDelete,
+    {
+      userName: user?.username || '',
+      role: roleToDelete.name || roleToDelete.role,
+      org: roleToDelete.org,
+    },
+  );
 
   return (
     <>
@@ -236,15 +230,20 @@ const AuditUserPage = () => {
         close={handleCloseConfirmDeletionModal}
         onSave={handleRevokeUserRole}
         isDeleting={isRevokingUserRolePending}
-        context={{
-          userName: user?.username || '',
-          scope: roleToDelete?.scope || '',
-          scopeDisplayName: roleToDelete?.scopeDisplayName,
-          org: roleToDelete?.org,
-          role: roleToDelete?.role || '',
-          name: roleToDelete?.name || '',
-          rolesCount: count || 0,
+        title={formatMessage(componentMessages['authz.team.remove.user.modal.title'])}
+        labels={{
+          default: formatMessage(componentMessages['authz.manage.remove.button']),
+          pending: formatMessage(componentMessages['authz.manage.removing.button']),
         }}
+        body={(
+          <>
+            <p>{removeQuestion}</p>
+            {count === 1 && (
+              <p>{formatMessage(componentMessages['authz.team.remove.user.modal.body.2'])}</p>
+            )}
+            <p>{formatMessage(componentMessages['authz.team.remove.user.modal.body.3'])}</p>
+          </>
+        )}
       />
       <AuthZLayout
         navLinks={navLinks}

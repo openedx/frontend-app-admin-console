@@ -22,7 +22,10 @@ const mockUseCanManageRoles = useCanManageRoles as jest.Mock;
 // The user can manage the scope of every assignment, so the members' delete buttons are enabled.
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
-  usePermissions: jest.fn(() => ({ isLoading: false, 'course-v1:OpenedX+DemoX+Demo': true })),
+  usePermissions: jest.fn((permissions: Record<string, unknown>) => ({
+    isLoading: false,
+    ...Object.fromEntries(Object.keys(permissions).map((key) => [key, true])),
+  })),
 }));
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
@@ -451,6 +454,66 @@ describe('RoleDetailPage', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(mockRevokeUserRoles).not.toHaveBeenCalled();
+    });
+
+    /** Opens the revoke modal for the only member, whose assignment is overridden by `overrides`. */
+    const openRevokeModal = async (overrides = {}) => {
+      const user = userEvent.setup();
+      const [member] = mockAssignments.data.results;
+      mockUseRoleAssignments.mockReturnValue({
+        ...mockAssignments,
+        data: { ...mockAssignments.data, results: [{ ...member, ...overrides }] },
+      });
+      renderRoleDetail();
+      await user.click(screen.getByRole('button', { name: revokeAltName }));
+      return { user, dialog: screen.getByRole('dialog') };
+    };
+
+    it('shows the member, role and scope in bold, and what the member loses', async () => {
+      const { dialog } = await openRevokeModal();
+      ['instructor1', 'Custom Instructor', 'Demo Course'].forEach((text) => {
+        expect(within(dialog).getByText(text).tagName).toBe('B');
+      });
+      expect(dialog).toHaveTextContent(
+        'This user will immediately lose all permissions associated with this role for this resource.',
+      );
+    });
+
+    it('names the scope by its key when it has no display name', async () => {
+      const { dialog } = await openRevokeModal({ scopeDisplayName: '' });
+      expect(dialog).toHaveTextContent('role in course-v1:OpenedX+DemoX+Demo?');
+    });
+
+    it.each([
+      ['course-v1:OpenedX+*', 'for all courses in the organization OpenedX University?'],
+      ['lib:OpenedX:*', 'for all libraries in the organization OpenedX University?'],
+      ['course-v1:*', 'for all courses on the platform?'],
+      ['lib:*', 'for all libraries on the platform?'],
+    ])('says what the wildcard scope %s reaches', async (scope, text) => {
+      const { dialog } = await openRevokeModal({ scope, scopeDisplayName: '', orgDisplayName: 'OpenedX University' });
+      expect(dialog).toHaveTextContent(`remove instructor1 from the Custom Instructor role ${text}`);
+      expect(dialog).toHaveTextContent('associated with this role for these resources.');
+    });
+
+    it('keeps the modal open with the error inside it when the server lists a failure in `errors`', async () => {
+      mockRevokeUserRoles.mockResolvedValue({
+        completed: [], errors: [{ user_identifiers: 'instructor1', error: 'role_not_found' }],
+      });
+      const { user, dialog } = await openRevokeModal();
+      await user.click(within(dialog).getByRole('button', { name: 'Revoke access' }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(/Something went wrong on our end/);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.queryByText('Role revoked successfully.')).not.toBeInTheDocument();
+    });
+
+    it('keeps the modal open with the error inside it when the request fails', async () => {
+      mockRevokeUserRoles.mockRejectedValue({ customAttributes: { httpErrorStatus: 503 } });
+      const { user, dialog } = await openRevokeModal();
+      await user.click(within(dialog).getByRole('button', { name: 'Revoke access' }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(/The service is temporarily unavailable/);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
   });
 

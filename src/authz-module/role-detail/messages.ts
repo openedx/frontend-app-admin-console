@@ -171,11 +171,6 @@ const messages = defineMessages({
     defaultMessage: 'Revoking',
     description: 'Label of the revoke button while the request runs',
   },
-  'authz.role.members.revoke.modal.button.cancel': {
-    id: 'authz.role.members.revoke.modal.button.cancel',
-    defaultMessage: 'Cancel',
-    description: 'Button that closes the revoke role assignment modal without revoking',
-  },
   'authz.role.members.revoke.toast.success': {
     id: 'authz.role.members.revoke.toast.success',
     defaultMessage: 'Role revoked successfully.',
