@@ -34,9 +34,9 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
   const { canAssignRole, assignRole } = useRoleAssignment();
   const canManageRoles = useCanManageRoles();
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  // The button still opens the role, so users who cannot edit it get the view action instead.
-  const isEditable = isCustomRole(row.original) && canManageRoles;
-  const canDelete = isCustomRole(row.original) && canManageRoles;
+  // Only custom roles are changeable, and only by users who manage roles. Everyone else gets the
+  // view action, which still opens the role, and no delete action.
+  const canManageRole = isCustomRole(row.original) && canManageRoles;
   const labelValues = { role: row.original.displayName };
 
   const handleViewEditRole = () => {
@@ -47,12 +47,12 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
     <Stack direction="horizontal" gap={2} className="justify-content-center">
       <IconButton
         onClick={handleViewEditRole}
-        src={isEditable ? Edit : Visibility}
+        src={canManageRole ? Edit : Visibility}
         iconAs={Icon}
         variant="primary"
         className="roles-table-action-button"
         size="sm"
-        alt={formatMessage(messages[isEditable ? 'authz.roles.table.action.edit.alt' : 'authz.roles.table.action.view.alt'], labelValues)}
+        alt={formatMessage(messages[canManageRole ? 'authz.roles.table.action.edit.alt' : 'authz.roles.table.action.view.alt'], labelValues)}
       />
       <Dropdown drop="right">
         <Dropdown.Toggle
@@ -72,14 +72,14 @@ const RoleActionsCell = ({ row }: RoleCellProps) => {
               {formatMessage(messages['authz.roles.table.action.assign'])}
             </Dropdown.Item>
           )}
-          {canDelete && (
+          {canManageRole && (
             <Dropdown.Item as="button" className="px-4 py-2" onClick={() => setIsDeleteOpen(true)}>
               {formatMessage(messages['authz.roles.table.action.delete'])}
             </Dropdown.Item>
           )}
         </Dropdown.Menu>
       </Dropdown>
-      {canDelete && (
+      {canManageRole && (
         <DeleteRoleModal
           isOpen={isDeleteOpen}
           role={row.original}

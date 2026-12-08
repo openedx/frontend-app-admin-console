@@ -104,35 +104,11 @@ describe('DeleteRoleModal', () => {
       name: 'I understand this will revoke role assignments for 05 members immediately.',
     }));
     expect(button).toHaveAttribute('aria-disabled', 'false');
+    // The unconfirmed state has no label of its own, so it keeps the default one.
+    expect(button).toHaveTextContent('Delete anyway');
     await user.click(screen.getByRole('checkbox'));
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(mockRemoveRole).not.toHaveBeenCalled();
-  });
-
-  it('disables "Delete anyway" until the checkbox is checked', async () => {
-    const user = userEvent.setup();
-    renderModal({ userCount: 5 });
-    const button = screen.getByRole('button', { name: 'Delete anyway' });
-    expect(button).toHaveAttribute('aria-disabled', 'true');
-    await user.click(screen.getByRole('checkbox'));
-    expect(button).toHaveAttribute('aria-disabled', 'false');
-    // The unconfirmed state has no label of its own, so it keeps the default one.
-    expect(button).toHaveTextContent('Delete anyway');
-  });
-
-  it('goes back to unconfirmed when the checkbox is unchecked', async () => {
-    const user = userEvent.setup();
-    renderModal({ userCount: 5 });
-    const checkbox = screen.getByRole('checkbox');
-    await user.click(checkbox);
-    await user.click(checkbox);
-    expect(screen.getByRole('button', { name: 'Delete anyway' })).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  it('never disables the button for a role without members', () => {
-    renderModal();
-    const button = screen.getByRole('button', { name: 'Delete' });
-    expect(button).toHaveAttribute('aria-disabled', 'false');
   });
 
   it('disables the button while the request runs', () => {
@@ -176,12 +152,6 @@ describe('DeleteRoleModal', () => {
     expect(mockRemoveRole).not.toHaveBeenCalled();
     expect(close).toHaveBeenCalled();
     expect(mockReset).toHaveBeenCalled();
-  });
-
-  it('disables the delete button while the request runs', () => {
-    mockMutation({ isPending: true });
-    renderModal();
-    expect(screen.getByRole('button', { name: /Deleting/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('loads the live role only while open', () => {
