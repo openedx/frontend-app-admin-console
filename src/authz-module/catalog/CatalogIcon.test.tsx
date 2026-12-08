@@ -1,43 +1,48 @@
-import { render, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { Icon } from '@openedx/paragon';
-import { RemoveRedEye } from '@openedx/paragon/icons';
+import {
+  Add, HelpOutline, Institution, Place, Tag, Visibility,
+} from '@openedx/paragon/icons';
+
 import CatalogIcon from './CatalogIcon';
 
 describe('CatalogIcon', () => {
-  it('shows the Paragon icon the catalog names', async () => {
-    const { container: expected } = render(<Icon src={RemoveRedEye} size="sm" />);
+  it.each([
+    { name: 'visibility', icon: Visibility },
+    { name: 'institution', icon: Institution },
+    { name: 'place', icon: Place },
+    { name: 'add', icon: Add },
+    { name: 'tag', icon: Tag },
+    { name: 'help_outline', icon: HelpOutline },
+  ])('renders the mapped Paragon icon for $name', ({ name, icon }) => {
+    const { container: expected } = render(<Icon src={icon} size="sm" />);
 
-    const { container } = render(<CatalogIcon name="RemoveRedEye" size="sm" />);
+    const { container } = render(<CatalogIcon name={name} size="sm" />);
 
-    await waitFor(() => expect(container.innerHTML).toBe(expected.innerHTML));
+    expect(container.innerHTML).toBe(expected.innerHTML);
   });
 
-  it('shows the same icon wherever the catalog names it', async () => {
-    const { container: expected } = render(<Icon src={RemoveRedEye} size="sm" />);
+  it('renders the same icon for repeated identifiers', () => {
+    const { container: expected } = render(<Icon src={Visibility} size="sm" />);
 
     const { container } = render(
       <>
-        <CatalogIcon name="RemoveRedEye" size="sm" />
-        <CatalogIcon name="RemoveRedEye" size="sm" />
+        <CatalogIcon name="visibility" size="sm" />
+        <CatalogIcon name="visibility" size="sm" />
       </>,
     );
 
-    await waitFor(() => expect(container.innerHTML).toBe(expected.innerHTML.repeat(2)));
+    expect(container.innerHTML).toBe(expected.innerHTML.repeat(2));
   });
 
-  it('keeps an empty icon in place when the name is not a Paragon icon', async () => {
-    const { container } = render(<CatalogIcon name="NotAParagonIcon" size="sm" />);
+  it.each(['not_an_authz_icon', '../index', 'RemoveRedEye', 'remove_red_eye'])(
+    'renders nothing for an unmapped identifier (%s)',
+    (name) => {
+      const { container } = render(<CatalogIcon name={name} />);
 
-    await waitFor(() => expect(container.querySelector('.pgn__icon')).toBeInTheDocument());
-    expect(container.querySelector('svg')).not.toBeInTheDocument();
-  });
-
-  it('keeps an empty icon in place when the name is not a valid icon name', async () => {
-    const { container } = render(<CatalogIcon name="../index" size="sm" />);
-
-    await waitFor(() => expect(container.querySelector('.pgn__icon')).toBeInTheDocument());
-    expect(container.querySelector('svg')).not.toBeInTheDocument();
-  });
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
 
   it('renders nothing when the catalog sends no icon', () => {
     const { container } = render(<CatalogIcon name={null} />);
