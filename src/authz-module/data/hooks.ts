@@ -2,7 +2,8 @@ import {
   useInfiniteQuery, useMutation, useQuery, useQueryClient,
 } from '@tanstack/react-query';
 import { appId } from '@src/constants';
-import { invalidateCatalogRoles } from '@src/authz-module/catalog';
+import { invalidateAuthzCatalog } from '@src/authz-module/catalog';
+import type { Role } from '@src/authz-module/catalog';
 import {
   assignTeamMembersRole, AssignTeamMembersRoleRequest, getTeamMembersAssignments,
   GetTeamMembersAssignmentsResponse, getOrgs, GetOrgsResponse,
@@ -10,12 +11,13 @@ import {
   RevokeUserRolesRequest, getUserAssignedRoles, GetUserAssignmentsResponse,
   validateUsers, ValidateUsersRequest, GetScopesParams, validateRoleName,
   getCourseAuthoringFlagStates, CourseAuthoringFlagStates,
-  getRoleAssignments, GetRoleAssignmentsResponse,
+  getRoleAssignments, GetRoleAssignmentsResponse, deleteRole, DeleteRoleRequest, getRole,
 } from './api';
 
 const authzQueryKeys = {
   all: [appId, 'authz'] as const,
   teamMembersAssignments: (querySettings?: QuerySettings) => [...authzQueryKeys.all, 'teamMembersAssignments', querySettings] as const,
+  role: (roleId: string) => [...authzQueryKeys.all, 'role', roleId] as const,
   roleAssignments: (role: string, querySettings?: QuerySettings) => [...authzQueryKeys.all, 'roleAssignments', role, querySettings] as const,
   orgs: (search?: string, page?: number, pageSize?: number) => [...authzQueryKeys.all, 'organizations', search, page, pageSize] as const,
   scopes: (params?: Omit<GetScopesParams, 'page'>) => [...authzQueryKeys.all, 'scopes', params] as const,
@@ -44,8 +46,8 @@ export const useAssignTeamMembersRole = () => {
           predicate: (query) => query.queryKey.includes('teamMembersAssignments'),
         });
         queryClient.invalidateQueries({ queryKey: [...authzQueryKeys.all, 'roleAssignments'] });
-        // The roles table counts each role's members.
-        invalidateCatalogRoles(queryClient);
+        // The roles table and the role detail page count each role's members.
+        invalidateAuthzCatalog(queryClient);
       }
     },
   });
@@ -97,8 +99,49 @@ export const useRevokeUserRoles = () => {
         predicate: (query) => query.queryKey.includes('teamMembersAssignments'),
       });
       queryClient.invalidateQueries({ queryKey: [...authzQueryKeys.all, 'roleAssignments'] });
-      // The roles table counts each role's members.
-      invalidateCatalogRoles(queryClient);
+      // The roles table and the role detail page count each role's members.
+      invalidateAuthzCatalog(queryClient);
+    },
+  });
+};
+
+/**
+ * React Query hook to fetch one role by role id with its live data.
+ * Stays idle while `enabled` is false.
+ *
+ * @example
+ * const { data: role, isPending } = useRole('custom_designer', isOpen);
+ */
+export const useRole = (roleId: string, enabled = true) => (
+  useQuery<Role, Error>({
+    queryKey: authzQueryKeys.role(roleId),
+    enabled: enabled && !!roleId,
+    queryFn: () => getRole(roleId),
+    staleTime: 0,
+    gcTime: 0,
+  })
+);
+/**
+ * React Query hook to remove a custom role. A role with members needs `revokeAssignments`,
+ * which also revokes their access.
+ *
+ * @example
+ * const { mutate: removeRole } = useDeleteRole();
+ * removeRole({ role: 'custom_designer', revokeAssignments: true });
+ */
+export const useDeleteRole = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: DeleteRoleRequest) => deleteRole(data),
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey.includes('userRoles'),
+      });
+      queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey.includes('teamMembersAssignments'),
+      });
+      queryClient.invalidateQueries({ queryKey: [...authzQueryKeys.all, 'roleAssignments'] });
+      invalidateAuthzCatalog(queryClient);
     },
   });
 };

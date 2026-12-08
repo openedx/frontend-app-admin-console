@@ -6,6 +6,8 @@ import type { QuerySettings } from './api';
 import {
   useAssignTeamMembersRole,
   useRevokeUserRoles,
+  useDeleteRole,
+  useRole,
   useTeamMembersAssignments,
   useRoleAssignments,
   useOrgs,
@@ -158,7 +160,7 @@ describe('useAssignTeamMembersRole', () => {
     expect(result.current.data).toEqual(mockResponse);
   });
 
-  it('refreshes the roles table member counts, but not the full catalog, after assigning', async () => {
+  it('refreshes the roles table and the full catalog member counts after assigning', async () => {
     mockHttpClient().mockReturnValue({
       put: jest.fn().mockResolvedValue({ data: { completed: [], errors: [] } }),
     });
@@ -175,7 +177,7 @@ describe('useAssignTeamMembersRole', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryState(catalogRolesPageKey)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(true);
   });
 
   it('keeps the roles table member counts when assigning fails', async () => {
@@ -609,7 +611,7 @@ describe('useRevokeUserRoles', () => {
   invalidateQueriesSpy.mockRestore();
   });
 
-  it('refreshes the roles table member counts, but not the full catalog, after revoking', async () => {
+  it('refreshes the roles table and the full catalog member counts after revoking', async () => {
     mockHttpClient().mockReturnValue({
       delete: jest.fn().mockResolvedValue({ data: { completed: [], errors: [] } }),
     });
@@ -626,7 +628,7 @@ describe('useRevokeUserRoles', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(queryClient.getQueryState(catalogRolesPageKey)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(fullCatalogKey)?.isInvalidated).toBe(true);
   });
 });
 
@@ -941,5 +943,133 @@ describe('useCourseAuthoringFlagStates', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
 
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+describe('useRole', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('fetches the role', async () => {
+    const get = jest.fn().mockResolvedValue({ data: { role: 'custom_designer', userCount: 5 } });
+    mockHttpClient().mockReturnValue({ get });
+
+    const { result } = renderHook(() => useRole('custom_designer'), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(get).toHaveBeenCalledWith('http://localhost:8000/api/authz/v1/roles/custom_designer/');
+    expect(result.current.data).toEqual({ role: 'custom_designer', userCount: 5 });
+  });
+
+  it('does not fetch while disabled or without a role', () => {
+    const get = jest.fn();
+    mockHttpClient().mockReturnValue({ get });
+
+    renderHook(() => useRole('custom_designer', false), { wrapper: createWrapper() });
+    renderHook(() => useRole(''), { wrapper: createWrapper() });
+
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('asks the server again each time it is enabled instead of reusing the cached count', async () => {
+    const get = jest.fn()
+      .mockResolvedValueOnce({ data: { role: 'custom_designer', userCount: 2 } })
+      .mockResolvedValueOnce({ data: { role: 'custom_designer', userCount: 5 } });
+    mockHttpClient().mockReturnValue({ get });
+    const wrapper = createWrapper();
+
+    const first = renderHook(() => useRole('custom_designer'), { wrapper });
+    await waitFor(() => expect(first.result.current.data?.userCount).toBe(2));
+    first.unmount();
+    const second = renderHook(() => useRole('custom_designer'), { wrapper });
+
+    await waitFor(() => expect(second.result.current.data?.userCount).toBe(5));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('exposes the error when the request fails', async () => {
+    mockHttpClient().mockReturnValue({ get: jest.fn().mockRejectedValue(new Error('boom')) });
+
+    const { result } = renderHook(() => useRole('custom_designer'), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('useDeleteRole', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('deletes the role and invalidates the role queries', async () => {
+    const mockDelete = jest.fn().mockResolvedValue({ status: 204 });
+    mockHttpClient().mockReturnValue({ delete: mockDelete });
+    const queryClient = new QueryClient();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = renderHook(() => useDeleteRole(), {
+      wrapper: createQueryClientWrapper(queryClient),
+    });
+
+    await act(async () => {
+      result.current.mutate({ role: 'custom_designer', revokeAssignments: true });
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockDelete).toHaveBeenCalledWith(
+      'http://localhost:8000/api/authz/v1/roles/custom_designer/?assignments=revoke',
+    );
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it('marks the queries a deleted role changes as stale, and leaves the rest alone', async () => {
+    mockHttpClient().mockReturnValue({ delete: jest.fn().mockResolvedValue({ status: 204 }) });
+    const queryClient = new QueryClient();
+    const keys = {
+      userRoles: ['test-app', 'authz', 'userRoles', 'jdoe'],
+      teamMembers: ['test-app', 'authz', 'teamMembersAssignments', {}],
+      roleAssignments: ['test-app', 'authz', 'roleAssignments', 'custom_designer'],
+      catalog: ['test-app', 'authz', 'catalog', ['course']],
+      catalogRoles: ['test-app', 'authz', 'catalog', 'roles', {}],
+      orgs: ['test-app', 'authz', 'organizations'],
+    };
+    Object.values(keys).forEach((key) => queryClient.setQueryData(key, 'cached'));
+    const isStale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
+
+    const { result } = renderHook(() => useDeleteRole(), {
+      wrapper: createQueryClientWrapper(queryClient),
+    });
+
+    await act(async () => {
+      result.current.mutate({ role: 'custom_designer' });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(isStale(keys.userRoles)).toBe(true);
+    expect(isStale(keys.teamMembers)).toBe(true);
+    expect(isStale(keys.roleAssignments)).toBe(true);
+    expect(isStale(keys.catalog)).toBe(true);
+    expect(isStale(keys.catalogRoles)).toBe(true);
+    expect(isStale(keys.orgs)).toBe(false);
+  });
+
+  it('exposes the error and still invalidates, since a 409 means a stale member count', async () => {
+    const error = new Error('Conflict');
+    mockHttpClient().mockReturnValue({ delete: jest.fn().mockRejectedValue(error) });
+    const queryClient = new QueryClient();
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = renderHook(() => useDeleteRole(), {
+      wrapper: createQueryClientWrapper(queryClient),
+    });
+
+    await act(async () => {
+      result.current.mutate({ role: 'custom_designer' });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBe(error);
+    expect(invalidate).toHaveBeenCalled();
   });
 });
