@@ -2,8 +2,13 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { authenticatedUser, renderWrapper } from '@src/testUtils';
 import componentMessages from '@src/authz-module/components/messages';
+import { mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
 import messages from '../messages';
 import MemberActionCell from './MemberActionCell';
+
+jest.mock('@src/authz-module/catalog/data/hooks', () => ({
+  useAuthzCatalog: jest.fn(),
+}));
 
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
@@ -46,6 +51,7 @@ describe('MemberActionCell', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
     mockIsCourseEnabled.mockReturnValue(true);
+    mockAuthzCatalog();
   });
 
   const deleteName = (username = mockMember.username) => messages['authz.role.members.table.action.delete.alt']
