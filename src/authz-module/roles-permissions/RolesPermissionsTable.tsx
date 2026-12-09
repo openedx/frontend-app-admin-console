@@ -9,8 +9,7 @@ import { useCatalogRoles } from '@src/authz-module/catalog';
 import type { GetAuthzCatalogResponse, Role } from '@src/authz-module/catalog';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import TableFooter from '@src/authz-module/components/TableFooter/TableFooter';
-import { AssignRoleWizard, useAssignableRoleGroups } from '@src/authz-module/role-assignation-wizard';
-import type { SelectedRole } from '@src/authz-module/role-assignation-wizard';
+import { useAssignableRoleGroups, useAssignRoleWizard } from '@src/authz-module/role-assignation-wizard';
 import { CreateCustomRoleWizard } from './components/CreateCustomRole';
 import LastUpdatedCell from './components/LastUpdatedCell';
 import MembersCell from './components/MembersCell';
@@ -70,24 +69,20 @@ const RolesPermissionsTable = () => {
   // With no page to show, the empty table says the roles failed to load, not that none matched.
   const hasFailedToLoad = !!error && !data;
 
-  const {
-    roleGroups, getAssignableScopeType, isLoading: isLoadingAssignableRoles, isError: isAssignableRolesError,
-  } = useAssignableRoleGroups();
-  // The role whose "Assign role" item was clicked; the wizard is mounted only while it is set.
-  const [roleToAssign, setRoleToAssign] = useState<SelectedRole | null>(null);
+  const { getAssignableScopeType } = useAssignableRoleGroups();
+  const { openAssignRoleWizard } = useAssignRoleWizard();
   // The role whose "Duplicate" item was clicked; the create wizard is mounted only while it is set.
   const [roleToDuplicate, setRoleToDuplicate] = useState<string | null>(null);
 
   const roleAssignment = useMemo(() => ({
     canAssignRole: (role: Role) => getAssignableScopeType(role) !== undefined,
     assignRole: (role: Role) => {
-      const scopeType = getAssignableScopeType(role);
-      if (scopeType) {
-        setRoleToAssign({ scopeType, role: role.role });
+      if (getAssignableScopeType(role)) {
+        openAssignRoleWizard({ presetRole: role });
       }
     },
     duplicateRole: (role: Role) => setRoleToDuplicate(role.role),
-  }), [getAssignableScopeType]);
+  }), [getAssignableScopeType, openAssignRoleWizard]);
 
   // Only transient failures reach here; each one is reported once, with a retry.
   useEffect(() => {
@@ -171,17 +166,6 @@ const RolesPermissionsTable = () => {
         />
         <TableFooter showingMessage={messages['authz.roles.table.showing.roles.text']} />
       </DataTable>
-      {/* Mounted only while open, so every opening starts from the clicked role. */}
-      {roleToAssign && (
-        <AssignRoleWizard
-          isOpen
-          onClose={() => setRoleToAssign(null)}
-          initialRole={roleToAssign}
-          roleGroups={roleGroups}
-          isLoadingRoles={isLoadingAssignableRoles}
-          isRolesError={isAssignableRolesError}
-        />
-      )}
       {/* Closing it once the copy is created leaves the user on the table, which lists the copy. */}
       {roleToDuplicate && (
         <CreateCustomRoleWizard

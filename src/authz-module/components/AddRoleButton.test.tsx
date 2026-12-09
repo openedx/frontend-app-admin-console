@@ -5,6 +5,7 @@ import { initializeMocks, renderWithAllProviders } from '@src/testUtils';
 import { authzCatalog, mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
 import { getScopeCatalog } from '@src/authz-module/catalog/utils';
 import { SCOPE_TYPES } from '@src/authz-module/constants';
+import { AssignRoleWizardProvider } from '@src/authz-module/role-assignation-wizard';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import { usePermissions } from '@openedx/frontend-base';
 import { useCourseAuthoringFlag } from '@src/authz-module/hooks/useCourseAuthoringFlag';
@@ -42,7 +43,9 @@ const allowAllPermissions = allow(SCOPE_TYPES.COURSE, SCOPE_TYPES.LIBRARY);
 
 const renderButton = (props = {}) => renderWithAllProviders(
   <ToastManagerProvider>
-    <AddRoleButton {...props} />
+    <AssignRoleWizardProvider>
+      <AddRoleButton {...props} />
+    </AssignRoleWizardProvider>
   </ToastManagerProvider>,
 );
 

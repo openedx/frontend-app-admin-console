@@ -9,6 +9,7 @@ import { authzCatalog, buildCatalogRole, mockAuthzCatalog } from '@src/authz-mod
 import { useCatalogRoles } from '@src/authz-module/catalog/data/hooks';
 import type { GetAuthzCatalogResponse, RolesQueryParams } from '@src/authz-module/catalog';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
+import { AssignRoleWizardProvider } from '@src/authz-module/role-assignation-wizard';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import { useCourseAuthoringFlag } from '@src/authz-module/hooks/useCourseAuthoringFlag';
 import {
@@ -181,7 +182,9 @@ const mockRoleAssignment = () => {
 
 const renderTable = () => renderWithAllProviders(
   <ToastManagerProvider>
-    <RolesPermissionsTable />
+    <AssignRoleWizardProvider>
+      <RolesPermissionsTable />
+    </AssignRoleWizardProvider>
   </ToastManagerProvider>,
 );
 
@@ -496,7 +499,9 @@ describe('RolesPermissionsTable', () => {
 
       rerender(
         <ToastManagerProvider>
-          <RolesPermissionsTable />
+          <AssignRoleWizardProvider>
+            <RolesPermissionsTable />
+          </AssignRoleWizardProvider>
         </ToastManagerProvider>,
       );
 
@@ -590,7 +595,7 @@ describe('RolesPermissionsTable — assign role', () => {
     mockRoleAssignment();
   });
 
-  it('opens the wizard with the row role preselected', async () => {
+  it('opens the wizard with the row role selected and locked', async () => {
     const user = userEvent.setup();
     renderTable();
 
@@ -598,8 +603,9 @@ describe('RolesPermissionsTable — assign role', () => {
     await user.click(screen.getByRole('button', { name: 'Assign role' }));
 
     const wizard = screen.getByRole('dialog', { name: 'Assign Role' });
-    expect(within(wizard).getByRole('radio', { name: /Library Author/ })).toBeChecked();
-    expect(within(wizard).getByRole('radio', { name: /Library Admin/ })).not.toBeChecked();
+    expect(within(wizard).queryByRole('radio')).not.toBeInTheDocument();
+    expect(within(wizard).getByRole('combobox')).toBeDisabled();
+    expect(within(wizard).getByRole('combobox')).toHaveDisplayValue('Library Author');
   });
 
   it('assigns the role and shows a success toast', async () => {

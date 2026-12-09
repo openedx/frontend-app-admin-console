@@ -397,7 +397,7 @@ export const CreateCustomRoleWizard = ({ onClose, initialSourceRole, onCreated }
 /**
  * Header button of the roles and permissions tab that opens the create custom role wizard.
  *
- * The wizard is mounted only while open, as `AddRoleButton` does, so each opening starts from
+ * The wizard is mounted only while open, so each opening starts from
  * an empty draft and Cancel needs no reset.
  */
 const CreateCustomRole = () => {
