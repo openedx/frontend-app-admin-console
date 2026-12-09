@@ -4,8 +4,8 @@ import {
 } from '@openedx/paragon';
 import { Edit, SpinnerSimple } from '@openedx/paragon/icons';
 import { useIntl } from '@openedx/frontend-base';
+import { useUpdateCustomRole } from '@src/authz-module/catalog';
 import type { Role } from '@src/authz-module/catalog';
-import { useUpdateRole } from '@src/authz-module/data/hooks';
 import { useToastManager } from '@src/components/ToastManager/ToastManagerContext';
 import messages from './messages';
 
@@ -21,7 +21,7 @@ interface RoleDescriptionProps {
 const RoleDescription = ({ role, canEdit }: RoleDescriptionProps) => {
   const intl = useIntl();
   const { showErrorToast } = useToastManager();
-  const { mutateAsync: editRole, isPending } = useUpdateRole();
+  const { mutateAsync: updateRole, isPending } = useUpdateCustomRole();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(role.description);
 
@@ -32,7 +32,7 @@ const RoleDescription = ({ role, canEdit }: RoleDescriptionProps) => {
 
   const handleSave = async () => {
     try {
-      await editRole({ role: role.role, description: draft });
+      await updateRole({ roleId: role.role, description: draft.trim() });
       setIsEditing(false);
     } catch (error) {
       showErrorToast(error, handleSave);

@@ -5,8 +5,12 @@ import {
 import { usePermissions } from '@openedx/frontend-base';
 import { appId } from '@src/constants';
 import { SCOPE_TYPES, VIEW_TEAM_PERMISSIONS } from '@src/authz-module/constants';
-import { createCustomRole, getAuthzCatalog, getAuthzCatalogPage } from './api';
-import type { CreateCustomRoleRequest, GetAuthzCatalogResponse, RolesQueryParams } from './api';
+import {
+  createCustomRole, getAuthzCatalog, getAuthzCatalogPage, updateCustomRole,
+} from './api';
+import type {
+  CreateCustomRoleRequest, GetAuthzCatalogResponse, RolesQueryParams, UpdateCustomRoleRequest,
+} from './api';
 import type { AuthzCatalog, Role, ScopeCatalog } from '../types';
 import { getScopeCatalog } from '../utils';
 
@@ -149,6 +153,26 @@ export const useCreateCustomRole = () => {
   const queryClient = useQueryClient();
   return useMutation<Role, Error, CreateCustomRoleRequest>({
     mutationFn: createCustomRole,
+    onSuccess: () => invalidateAuthzCatalog(queryClient),
+  });
+};
+
+/**
+ * Edits the description and/or the permissions of a custom role and, once saved, refreshes the
+ * complete catalog and the roles table, so the role detail page and the roles table show the
+ * changes. The mutation settles after the refresh, so the caller can show the new values at once.
+ *
+ * @example
+ * ```tsx
+ * const { mutateAsync: updateRole } = useUpdateCustomRole();
+ * await updateRole({ roleId: 'custom_course_designer', description: 'Designs course content' });
+ * await updateRole({ roleId: 'custom_course_designer', permissions: ['courses.view_course'] });
+ * ```
+ */
+export const useUpdateCustomRole = () => {
+  const queryClient = useQueryClient();
+  return useMutation<Role, Error, UpdateCustomRoleRequest>({
+    mutationFn: updateCustomRole,
     onSuccess: () => invalidateAuthzCatalog(queryClient),
   });
 };

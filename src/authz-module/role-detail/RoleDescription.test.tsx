@@ -1,18 +1,18 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Role } from '@src/authz-module/catalog';
-import { useUpdateRole } from '@src/authz-module/data/hooks';
+import { useUpdateCustomRole } from '@src/authz-module/catalog/data/hooks';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import { renderWrapper } from '@src/testUtils';
 import RoleDescription from './RoleDescription';
 import messages from './messages';
 
-jest.mock('@src/authz-module/data/hooks', () => ({
-  useUpdateRole: jest.fn(),
+jest.mock('@src/authz-module/catalog/data/hooks', () => ({
+  useUpdateCustomRole: jest.fn(),
 }));
 
-const mockUseUpdateRole = useUpdateRole as jest.Mock;
-const mockEditRole = jest.fn();
+const mockUseUpdateCustomRole = useUpdateCustomRole as jest.Mock;
+const mockUpdateRole = jest.fn();
 
 const role: Role = {
   role: 'custom_designer',
@@ -39,8 +39,8 @@ const renderDescription = (props: Partial<{ role: Role; canEdit: boolean }> = {}
 
 describe('RoleDescription', () => {
   beforeEach(() => {
-    mockEditRole.mockReset().mockResolvedValue(role);
-    mockUseUpdateRole.mockReturnValue({ mutateAsync: mockEditRole, isPending: false });
+    mockUpdateRole.mockReset().mockResolvedValue(role);
+    mockUseUpdateCustomRole.mockReturnValue({ mutateAsync: mockUpdateRole, isPending: false });
   });
 
   it('shows the description without an edit button when it cannot be edited', () => {
@@ -77,7 +77,7 @@ describe('RoleDescription', () => {
     await user.clear(input);
     await user.type(input, 'New description');
     await user.click(screen.getByRole('button', { name: saveLabel }));
-    expect(mockEditRole).toHaveBeenCalledWith({ role: 'custom_designer', description: 'New description' });
+    expect(mockUpdateRole).toHaveBeenCalledWith({ roleId: 'custom_designer', description: 'New description' });
     await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
   });
 
@@ -87,7 +87,7 @@ describe('RoleDescription', () => {
     await user.click(screen.getByRole('button', { name: editLabel }));
     await user.type(screen.getByRole('textbox', { name: inputLabel }), ' changed');
     await user.click(screen.getByRole('button', { name: cancelLabel }));
-    expect(mockEditRole).not.toHaveBeenCalled();
+    expect(mockUpdateRole).not.toHaveBeenCalled();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByText('Designs course content')).toBeInTheDocument();
 
@@ -95,15 +95,15 @@ describe('RoleDescription', () => {
     expect(screen.getByRole('textbox', { name: inputLabel })).toHaveValue('Designs course content');
   });
 
-  it('stays in edit mode with the draft when saving fails', async () => {
-    mockEditRole.mockRejectedValue(new Error('Network error'));
+  it('shows an error toast and stays in edit mode with the draft when saving fails', async () => {
+    mockUpdateRole.mockRejectedValue(new Error('Network error'));
     const user = userEvent.setup();
     renderDescription();
     await user.click(screen.getByRole('button', { name: editLabel }));
     const input = screen.getByRole('textbox', { name: inputLabel });
     await user.type(input, '!');
     await user.click(screen.getByRole('button', { name: saveLabel }));
-    await waitFor(() => expect(mockEditRole).toHaveBeenCalled());
+    expect(await screen.findByText(/Something went wrong on our end./)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: inputLabel })).toHaveValue('Designs course content!');
   });
 });

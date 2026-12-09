@@ -32,6 +32,7 @@ jest.mock('@openedx/frontend-base', () => ({
 
 jest.mock('@src/authz-module/catalog/data/hooks', () => ({
   useAuthzCatalog: jest.fn(),
+  useUpdateCustomRole: jest.fn(() => ({ mutateAsync: jest.fn(), isPending: false })),
 }));
 
 jest.mock('@src/authz-module/data/hooks', () => ({

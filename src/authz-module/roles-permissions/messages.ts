@@ -273,7 +273,7 @@ const messages = defineMessages({
   },
   'authz.roles.create.wizard.description.placeholder': {
     id: 'authz.roles.create.wizard.description.placeholder',
-    defaultMessage: 'e.g. View and edits course content',
+    defaultMessage: 'e.g. Views and edits course content',
     description: 'Placeholder of the custom role description field',
   },
   'authz.roles.create.wizard.description.helper': {
