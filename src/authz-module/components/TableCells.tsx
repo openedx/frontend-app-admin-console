@@ -30,10 +30,17 @@ interface AssignmentCellProps {
 
 interface ActionsCellExtraProps {
   onClickDeleteButton: (role: RoleToDelete) => void;
+  /** Whether the row's user is the viewer, who can't revoke their own admin role. */
   isUserAuthenticatedPage: boolean;
+  /** Accessible name of the delete button; defaults to a generic one. */
+  deleteAlt?: string;
 }
 
-type ActionsCellProps = CellProps & ActionsCellExtraProps;
+interface ActionsCellProps extends ActionsCellExtraProps {
+  row: {
+    original: Pick<UserRoleWithPermissions, 'role' | 'scope' | 'scopeDisplayName' | 'org' | 'canManageScope'>;
+  };
+}
 
 type DisabledActionButtonProps = Pick<ComponentProps<typeof IconButton>, 'src' | 'alt' | 'size' | 'variant'> & {
   tooltip: ReactNode;
@@ -146,10 +153,16 @@ const PermissionsCell = ({ row }: CellProps) => {
   );
 };
 
+/**
+ * The delete action of one role assignment row. It is disabled with a tooltip when the
+ * viewer can't revoke it: their own admin role, or a course still on the legacy roles
+ * experience. Django managed roles show an info icon instead.
+ */
 const ActionsCell = ({
-  row, onClickDeleteButton, isUserAuthenticatedPage,
+  row, onClickDeleteButton, isUserAuthenticatedPage, deleteAlt,
 }: ActionsCellProps) => {
   const { formatMessage } = useIntl();
+  const deleteButtonAlt = deleteAlt ?? formatMessage(messages['authz.user.table.delete.action.alt']);
   // Read the flag here rather than through the cell factory: DataTable never refreshes
   // `additionalColumns`, so a factory closure would keep the loading-state resolver.
   const { isCourseEnabled } = useCourseAuthoringFlag();
@@ -187,7 +200,7 @@ const ActionsCell = ({
     return (
       <DisabledActionButton
         src={Delete}
-        alt={formatMessage(messages['authz.user.table.delete.action.alt'])}
+        alt={deleteButtonAlt}
         size="sm"
         variant="danger"
         tooltip={formatMessage(messages['authz.user.table.delete.action.adminrole.tooltip'])}
@@ -202,7 +215,7 @@ const ActionsCell = ({
     return (
       <DisabledActionButton
         src={Delete}
-        alt={formatMessage(messages['authz.user.table.delete.action.alt'])}
+        alt={deleteButtonAlt}
         size="sm"
         variant="danger"
         tooltip={formatMessage(messages['authz.table.actions.course.disabled.tooltip'])}
@@ -215,7 +228,7 @@ const ActionsCell = ({
       disabled={!canManageScope}
       variant="danger"
       onClick={handleDelete}
-      alt={formatMessage(messages['authz.user.table.delete.action.alt'])}
+      alt={deleteButtonAlt}
       src={Delete}
       size="sm"
     />
@@ -227,6 +240,7 @@ const createActionsCell = (extraProps: ActionsCellExtraProps) => function custom
 };
 
 export {
+  ActionsCell,
   RoleCell,
   OrgIconCell,
   ScopeNameCell,

@@ -1,13 +1,24 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWrapper } from '@src/testUtils';
+import { authenticatedUser, renderWrapper } from '@src/testUtils';
+import componentMessages from '@src/authz-module/components/messages';
+import { mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
 import messages from '../messages';
 import MemberActionCell from './MemberActionCell';
+
+jest.mock('@src/authz-module/catalog/data/hooks', () => ({
+  useAuthzCatalog: jest.fn(),
+}));
 
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useNavigate: () => mockNavigate,
+}));
+
+const mockIsCourseEnabled = jest.fn(() => true);
+jest.mock('@src/authz-module/hooks/useCourseAuthoringFlag', () => ({
+  useCourseAuthoringFlag: () => ({ isCourseEnabled: mockIsCourseEnabled }),
 }));
 
 const mockMember = {
@@ -39,6 +50,64 @@ const renderActionCell = (props = {}) => renderWrapper(
 describe('MemberActionCell', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    mockIsCourseEnabled.mockReturnValue(true);
+    mockAuthzCatalog();
+  });
+
+  const deleteName = (username = mockMember.username) => messages['authz.role.members.table.action.delete.alt']
+    .defaultMessage.replace('{username}', username);
+
+  describe('blocks revoking with a tooltip', () => {
+    it.each([
+      ['course_admin', 'course-v1:OpenedX+DemoX+Demo'],
+      ['library_admin', 'lib:OpenedX:DemoLib'],
+    ])('for the viewer\'s own %s role', async (role, scope) => {
+      const user = userEvent.setup();
+      const mockOnDelete = jest.fn();
+      renderActionCell({
+        row: { ...mockRow, original: { ...mockMember, username: authenticatedUser.username, role, scope } },
+        onClickDeleteButton: mockOnDelete,
+      });
+
+      const deleteButton = screen.getByRole('button', { name: deleteName(authenticatedUser.username) });
+      expect(deleteButton).toBeDisabled();
+      await user.hover(deleteButton);
+      expect(screen.getByText(componentMessages['authz.user.table.delete.action.adminrole.tooltip'].defaultMessage))
+        .toBeInTheDocument();
+      await user.click(deleteButton);
+      expect(mockOnDelete).not.toHaveBeenCalled();
+    });
+
+    it('for a course still on the legacy roles experience', async () => {
+      const user = userEvent.setup();
+      mockIsCourseEnabled.mockReturnValue(false);
+      renderActionCell();
+
+      const deleteButton = screen.getByRole('button', { name: deleteName() });
+      expect(deleteButton).toBeDisabled();
+      expect(mockIsCourseEnabled).toHaveBeenCalledWith(mockMember.scope);
+      await user.hover(deleteButton);
+      expect(screen.getByText(componentMessages['authz.table.actions.course.disabled.tooltip'].defaultMessage))
+        .toBeInTheDocument();
+    });
+  });
+
+  describe('allows revoking', () => {
+    it('another user\'s admin role', () => {
+      renderActionCell({ row: { ...mockRow, original: { ...mockMember, role: 'course_admin' } } });
+      expect(screen.getByRole('button', { name: deleteName() })).toBeEnabled();
+    });
+
+    it('the viewer\'s own non-admin role', () => {
+      renderActionCell({ row: { ...mockRow, original: { ...mockMember, username: authenticatedUser.username } } });
+      expect(screen.getByRole('button', { name: deleteName(authenticatedUser.username) })).toBeEnabled();
+    });
+
+    it('a library role when course authoring is off', () => {
+      mockIsCourseEnabled.mockReturnValue(false);
+      renderActionCell({ row: { ...mockRow, original: { ...mockMember, scope: 'lib:OpenedX:DemoLib' } } });
+      expect(screen.getByRole('button', { name: deleteName() })).toBeEnabled();
+    });
   });
 
   it('renders view button', () => {

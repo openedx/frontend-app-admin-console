@@ -1,69 +1,137 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWrapper } from '@src/testUtils';
 import ConfirmDeletionModal from './ConfirmDeletionModal';
 
-type Context = Parameters<typeof ConfirmDeletionModal>[0]['context'];
+type Props = Parameters<typeof ConfirmDeletionModal>[0];
 
-const renderModal = (context: Partial<Context>) => renderWrapper(
-  <ConfirmDeletionModal
-    isOpen
-    close={jest.fn()}
-    onSave={jest.fn()}
-    context={{
-      userName: 'jdoe',
-      scope: 'lib:MathDept:ALG',
-      scopeDisplayName: 'Algebra Library',
-      org: 'MathDept',
-      role: 'library_admin',
-      name: 'Library Admin',
-      rolesCount: 2,
-      ...context,
-    }}
-  />,
-);
+const renderModal = (props: Partial<Props> = {}) => {
+  const close = jest.fn();
+  const onSave = jest.fn().mockResolvedValue(undefined);
+  const result = renderWrapper(
+    <ConfirmDeletionModal
+      isOpen
+      close={close}
+      onSave={onSave}
+      title="Delete thing?"
+      body={<p>Are you sure you want to delete the thing?</p>}
+      labels={{ default: 'Delete', pending: 'Deleting' }}
+      {...props}
+    />,
+  );
+  return { close, onSave, ...result };
+};
+
+const confirmButton = () => screen.getByRole('button', { name: 'Delete' });
+
+/** The error alert inside the dialog; toasts would sit outside it, under the backdrop. */
+const findDialogAlert = () => within(screen.getByRole('dialog')).findByRole('alert');
 
 describe('ConfirmDeletionModal', () => {
-  it('names the course or library the role is removed from', () => {
-    renderModal({});
-
-    expect(screen.getByText(
-      'Are you sure you want to remove the Library Admin role from the user “jdoe” in the scope Algebra Library?',
-    )).toBeInTheDocument();
+  it('shows the title, body and confirm label it is given', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog', { name: 'Delete thing?' });
+    expect(dialog).toHaveTextContent('Are you sure you want to delete the thing?');
+    expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
-  it('names the scope by its key when it has no display name', () => {
-    renderModal({ scopeDisplayName: '' });
-
-    expect(screen.getByText(/in the scope lib:MathDept:ALG\?/)).toBeInTheDocument();
+  it('is not shown while closed', () => {
+    renderModal({ isOpen: false });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('says the role covers every library of the organization', () => {
-    renderModal({ scope: 'lib:MathDept:*', scopeDisplayName: '' });
-
-    expect(screen.getByText(
-      'Are you sure you want to remove the Library Admin role from the user “jdoe” for all libraries in the organization MathDept?',
-    )).toBeInTheDocument();
+  it('runs onSave from the confirm button', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderModal();
+    await user.click(confirmButton());
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it('says the role covers every course of the platform', () => {
-    renderModal({
-      scope: 'course-v1:*', scopeDisplayName: '', org: '*', role: 'course_admin', name: 'Course Admin',
+  it('closes on Cancel without running onSave', async () => {
+    const user = userEvent.setup();
+    const { close, onSave } = renderModal();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(close).toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  describe('while deleting', () => {
+    it('shows the pending label, disabled', () => {
+      renderModal({ isDeleting: true });
+      expect(screen.getByRole('button', { name: /Deleting/ })).toHaveAttribute('aria-disabled', 'true');
     });
 
-    expect(screen.getByText(
-      'Are you sure you want to remove the Course Admin role from the user “jdoe” for all courses on the platform?',
-    )).toBeInTheDocument();
+    it('cannot be closed with Cancel, the close button or Escape', async () => {
+      const user = userEvent.setup();
+      const { close } = renderModal({ isDeleting: true });
+
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      expect(cancel).toBeDisabled();
+      await user.click(cancel);
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.keyboard('{Escape}');
+
+      expect(close).not.toHaveBeenCalled();
+    });
   });
 
-  it('warns that removing the user only role revokes all their access', () => {
-    renderModal({ scope: 'lib:*', org: '*', rolesCount: 1 });
+  describe('when onSave fails', () => {
+    it.each([
+      [500, /We're experiencing technical difficulties/],
+      [503, /The service is temporarily unavailable/],
+      [undefined, /Something went wrong on our end/],
+    ])('explains a %s error inside the modal and focuses it', async (httpErrorStatus, text) => {
+      const user = userEvent.setup();
+      const { close } = renderModal({
+        onSave: jest.fn().mockRejectedValue({ customAttributes: { httpErrorStatus } }),
+      });
+      await user.click(confirmButton());
 
-    expect(screen.getByText(/This is the user's only role/)).toBeInTheDocument();
-  });
+      const alert = await findDialogAlert();
+      expect(alert).toHaveTextContent(text);
+      expect(alert).toHaveFocus();
+      expect(close).not.toHaveBeenCalled();
+    });
 
-  it('does not warn about losing all access when the user keeps other roles', () => {
-    renderModal({ rolesCount: 2 });
+    it('clears the error when the confirm button is clicked again', async () => {
+      const user = userEvent.setup();
+      const onSave = jest.fn()
+        .mockRejectedValueOnce({ customAttributes: { httpErrorStatus: 500 } })
+        .mockResolvedValueOnce(undefined);
+      renderModal({ onSave });
+      await user.click(confirmButton());
+      await findDialogAlert();
 
-    expect(screen.queryByText(/This is the user's only role/)).not.toBeInTheDocument();
+      await user.click(confirmButton());
+
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+      expect(onSave).toHaveBeenCalledTimes(2);
+    });
+
+    it('clears the error on Cancel, so the next item does not open with it', async () => {
+      const user = userEvent.setup();
+      const { close, rerender } = renderModal({
+        onSave: jest.fn().mockRejectedValue(new Error('failed')),
+      });
+      await user.click(confirmButton());
+      await findDialogAlert();
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(close).toHaveBeenCalled();
+
+      rerender(
+        <ConfirmDeletionModal
+          isOpen
+          close={close}
+          onSave={jest.fn()}
+          title="Delete other thing?"
+          body={<p>Other</p>}
+          labels={{ default: 'Delete', pending: 'Deleting' }}
+        />,
+      );
+      expect(screen.getByRole('dialog', { name: 'Delete other thing?' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 });

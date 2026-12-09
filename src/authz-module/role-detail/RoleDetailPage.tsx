@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { RoleAssignment } from '@src/types';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useIntl } from '@openedx/frontend-base';
@@ -10,7 +10,11 @@ import LoadingPage from '@src/components/LoadingPage';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
 import ResourceTypeTags from '@src/authz-module/components/ResourceTypeTags';
 import LastUpdatedTime from '@src/authz-module/components/LastUpdatedTime';
-import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH } from '@src/authz-module/constants';
+import ConfirmDeletionModal from '@src/authz-module/components/ConfirmDeletionModal';
+import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH, getAggregateScopeType } from '@src/authz-module/constants';
+import { useRevokeUserRoles } from '@src/authz-module/data/hooks';
+import { formatAssignmentScopeMessage } from '@src/authz-module/utils';
+import { useToastManager } from '@src/components/ToastManager/ToastManagerContext';
 import baseMessages from '@src/authz-module/messages';
 import homeMessages from '@src/authz-module/authz-home/messages';
 import { isCustomRole, useAuthzCatalog } from '@src/authz-module/catalog';
@@ -31,6 +35,12 @@ const ROLE_DETAIL_TABS = {
   COMPARISON: 'comparison',
 } as const;
 
+const REVOKE_QUESTION_MESSAGES = {
+  single: messages['authz.role.members.revoke.modal.body.question'],
+  org: messages['authz.role.members.revoke.modal.body.question.org'],
+  platform: messages['authz.role.members.revoke.modal.body.question.platform'],
+};
+
 /** The tab the URL hash asks for; any other hash, or none, opens Members. */
 const getTabFromHash = (hash: string) => {
   const tab = hash.replace('#', '');
@@ -48,6 +58,9 @@ const RoleDetailPage = () => {
   const { getRole, isLoading, isError } = useAuthzCatalog();
   const canManageRoles = useCanManageRoles();
 
+  const { showToast, Bold } = useToastManager();
+  const { mutateAsync: revokeUserRoles, isPending: isRevoking } = useRevokeUserRoles();
+
   const role = getRole(roleId);
 
   const navLinks = useMemo(() => [
@@ -61,9 +74,25 @@ const RoleDetailPage = () => {
     },
   ], [intl]);
 
-  // TODO: add delete actions on actions epic
-  const handleDeleteMember = (member: RoleAssignment) => {
-    console.log('Deleting member:', member);
+  const [assignmentToRevoke, setAssignmentToRevoke] = useState<RoleAssignment | null>(null);
+  const handleDeleteMember = useCallback((member: RoleAssignment) => setAssignmentToRevoke(member), []);
+  const handleCloseRevokeModal = useCallback(() => setAssignmentToRevoke(null), []);
+
+  // Only this assignment is removed; the member keeps the role in other scopes and any other
+  // roles. The revoke hook refreshes the members list and the role counts.
+  const handleRevokeAssignment = async () => {
+    if (!assignmentToRevoke) return;
+    const { username, scope } = assignmentToRevoke;
+    const response = await revokeUserRoles({ data: { users: username, role: assignmentToRevoke.role, scope } });
+    // The endpoint answers 200 and lists per-user failures in `errors`.
+    if (response.errors.length) {
+      throw new Error(`Could not revoke ${assignmentToRevoke.role} in ${scope} from ${username}`);
+    }
+    showToast({
+      type: 'success',
+      message: intl.formatMessage(messages['authz.role.members.revoke.toast.success']),
+    });
+    handleCloseRevokeModal();
   };
 
   const handleDeleteRole = () => setIsDeleteRoleOpen(true);
@@ -99,6 +128,20 @@ const RoleDetailPage = () => {
   } = role;
 
   const isCustom = isCustomRole(role);
+
+  const revokeQuestion = assignmentToRevoke && formatAssignmentScopeMessage(
+    intl,
+    REVOKE_QUESTION_MESSAGES,
+    assignmentToRevoke,
+    {
+      Bold,
+      username: assignmentToRevoke.username,
+      role: displayName,
+      org: assignmentToRevoke.orgDisplayName || assignmentToRevoke.org,
+    },
+  );
+  const isAggregateRevoke = !!assignmentToRevoke
+    && getAggregateScopeType(assignmentToRevoke.scope, assignmentToRevoke.org) !== null;
 
   return (
     <AuthZLayout
@@ -160,6 +203,27 @@ const RoleDetailPage = () => {
       >
         <Tab eventKey={ROLE_DETAIL_TABS.MEMBERS} title={intl.formatMessage(messages['authz.custom.role.tabs.members'])} className="page-band py-3">
           <RoleMembersTable scopeTypes={scopeTypes} onDelete={handleDeleteMember} />
+          <ConfirmDeletionModal
+            isOpen={assignmentToRevoke !== null}
+            close={handleCloseRevokeModal}
+            onSave={handleRevokeAssignment}
+            isDeleting={isRevoking}
+            title={intl.formatMessage(messages['authz.role.members.revoke.modal.title'])}
+            labels={{
+              default: intl.formatMessage(messages['authz.role.members.revoke.modal.button.revoke']),
+              pending: intl.formatMessage(messages['authz.role.members.revoke.modal.button.revoking']),
+            }}
+            body={(
+              <>
+                <p>{revokeQuestion}</p>
+                <p>
+                  {intl.formatMessage(messages['authz.role.members.revoke.modal.body.consequence'], {
+                    isAggregate: String(isAggregateRevoke),
+                  })}
+                </p>
+              </>
+            )}
+          />
         </Tab>
         <Tab id="role-permissions-tab" eventKey={ROLE_DETAIL_TABS.PERMISSIONS} title={intl.formatMessage(messages['authz.custom.role.tabs.permissions'])} className="page-band py-3">
           <RolePermissionEditor />

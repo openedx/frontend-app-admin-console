@@ -1,7 +1,7 @@
 import {
   createContext, useContext, useState, useMemo, useCallback, useEffect, useRef,
 } from 'react';
-import { logError, useIntl } from '@openedx/frontend-base';
+import { logError, useIntl, type IntlShape } from '@openedx/frontend-base';
 import { Toast } from '@openedx/paragon';
 import messages from '@src/authz-module/messages';
 import { DEFAULT_TOAST_DELAY, RETRY_TOAST_DELAY } from '@src/authz-module/constants';
@@ -30,6 +30,19 @@ export interface AppToast {
 
 const Bold = (chunks: React.ReactNode[]) => <b>{chunks}</b>;
 const Br = () => <br />;
+
+const getErrorToastConfig = (error: unknown) => {
+  const errorStatus = getHttpErrorStatus(error);
+  return (errorStatus !== undefined && ERROR_TOAST_MAP[errorStatus]) || ERROR_TOAST_MAP.DEFAULT;
+};
+
+/**
+ * Formats the message an error toast shows for a failed request, so an error shown inline
+ * (for example inside a modal, whose backdrop would hide a toast) reads the same.
+ */
+export const formatErrorMessage = (intl: IntlShape, error: unknown) => (
+  intl.formatMessage(messages[getErrorToastConfig(error).messageId], { Bold, Br })
+);
 
 interface ToastManagerContextType {
   showToast: (toast: Omit<AppToast, 'id'>) => void;
@@ -78,9 +91,8 @@ export const ToastManagerProvider = ({ children }: ToastManagerProviderProps) =>
   const value = useMemo<ToastManagerContextType>(() => {
     const showErrorToast = (error: unknown, retryFn?: () => void) => {
       logError(error as Error);
-      const errorStatus = getHttpErrorStatus(error);
-      const toastConfig = (errorStatus !== undefined && ERROR_TOAST_MAP[errorStatus]) || ERROR_TOAST_MAP.DEFAULT;
-      const message = intl.formatMessage(messages[toastConfig.messageId], { Bold, Br });
+      const toastConfig = getErrorToastConfig(error);
+      const message = formatErrorMessage(intl, error);
       /**
        * For retryable errors, we set a longer delay to give users more time to read the message
        * and decide to retry, while for non-retryable errors we use the default delay.

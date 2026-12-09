@@ -136,6 +136,46 @@ const messages = defineMessages({
     defaultMessage: 'The roles and permissions could not be loaded. Please try again later.',
     description: 'Libraries AuthZ message shown when the roles and permissions fail to load',
   },
+  'authz.role.members.revoke.modal.title': {
+    id: 'authz.role.members.revoke.modal.title',
+    defaultMessage: 'Revoke role assignment?',
+    description: 'Title of the modal that confirms revoking one role assignment from the members tab',
+  },
+  'authz.role.members.revoke.modal.body.question': {
+    id: 'authz.role.members.revoke.modal.body.question',
+    defaultMessage: 'Are you sure you want to remove <Bold>{username}</Bold> from the <Bold>{role}</Bold> role in <Bold>{scope}</Bold>?',
+    description: 'Revoke role assignment modal question, for an assignment in a single course or library',
+  },
+  'authz.role.members.revoke.modal.body.question.org': {
+    id: 'authz.role.members.revoke.modal.body.question.org',
+    defaultMessage: 'Are you sure you want to remove <Bold>{username}</Bold> from the <Bold>{role}</Bold> role for all {scopeType, select, lib {libraries} other {courses}} in the organization <Bold>{org}</Bold>?',
+    description: 'Revoke role assignment modal question, for an assignment in every course or library of an organization',
+  },
+  'authz.role.members.revoke.modal.body.question.platform': {
+    id: 'authz.role.members.revoke.modal.body.question.platform',
+    defaultMessage: 'Are you sure you want to remove <Bold>{username}</Bold> from the <Bold>{role}</Bold> role for all {scopeType, select, lib {libraries} other {courses}} on the platform?',
+    description: 'Revoke role assignment modal question, for an assignment in every course or library of the platform',
+  },
+  'authz.role.members.revoke.modal.body.consequence': {
+    id: 'authz.role.members.revoke.modal.body.consequence',
+    defaultMessage: 'This user will immediately lose all permissions associated with this role for {isAggregate, select, true {these resources} other {this resource}}.',
+    description: 'Revoke role assignment modal text explaining what revoking does',
+  },
+  'authz.role.members.revoke.modal.button.revoke': {
+    id: 'authz.role.members.revoke.modal.button.revoke',
+    defaultMessage: 'Revoke access',
+    description: 'Button that confirms revoking a role assignment',
+  },
+  'authz.role.members.revoke.modal.button.revoking': {
+    id: 'authz.role.members.revoke.modal.button.revoking',
+    defaultMessage: 'Revoking',
+    description: 'Label of the revoke button while the request runs',
+  },
+  'authz.role.members.revoke.toast.success': {
+    id: 'authz.role.members.revoke.toast.success',
+    defaultMessage: 'Role revoked successfully.',
+    description: 'Toast shown after a role assignment is revoked from the members tab',
+  },
 });
 
 export default messages;

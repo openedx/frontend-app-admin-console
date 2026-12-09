@@ -1,7 +1,9 @@
 import { screen } from '@testing-library/react';
 import { initializeMocks, renderWrapper } from '@src/testUtils';
+import { createIntl, defineMessages } from '@openedx/frontend-base';
 import {
-  getCellHeader, getScopeManageAction, getScopeManageActionPermission, getScopeResourceIcon,
+  formatAssignmentScopeMessage, getCellHeader, getScopeManageAction, getScopeManageActionPermission,
+  getScopeResourceIcon,
 } from './utils';
 import { RESOURCE_ICONS } from './components/constants';
 import { MANAGE_TEAM_ACTIONS, SCOPE_TYPES } from './constants';
@@ -149,6 +151,37 @@ describe('utils', () => {
       expect(getScopeManageAction('library:test:scope')).toBe(
         MANAGE_TEAM_ACTIONS[SCOPE_TYPES.LIBRARY],
       );
+    });
+  });
+
+  describe('formatAssignmentScopeMessage', () => {
+    const intl = createIntl({ locale: 'en', messages: {} });
+    const scopeMessages = defineMessages({
+      single: { id: 'test.single', defaultMessage: '{name} in {scope} ({scopeType})', description: 'Single scope' },
+      org: { id: 'test.org', defaultMessage: '{name} in all {scopeType} of {org}', description: 'Org-wide scope' },
+      platform: { id: 'test.platform', defaultMessage: '{name} in all {scopeType}', description: 'Platform-wide scope' },
+    });
+    const format = (scope: string, scopeDisplayName = '') => formatAssignmentScopeMessage(
+      intl,
+      scopeMessages,
+      { scope, scopeDisplayName, org: 'OpenedX' },
+      { name: 'jdoe', org: 'OpenedX Org' },
+    );
+
+    it.each([
+      ['a course by its display name', 'course-v1:OpenedX+DemoX+Demo', 'Demo Course', 'jdoe in Demo Course (course-v1)'],
+      ['a course by its key when it has no display name', 'course-v1:OpenedX+DemoX+Demo', '', 'jdoe in course-v1:OpenedX+DemoX+Demo (course-v1)'],
+      ['a library', 'lib:OpenedX:DemoLib', 'Demo Library', 'jdoe in Demo Library (lib)'],
+      ['every course of the organization', 'course-v1:OpenedX+*', '', 'jdoe in all course-v1 of OpenedX Org'],
+      ['every library of the organization', 'lib:OpenedX:*', '', 'jdoe in all lib of OpenedX Org'],
+      ['every course of the platform', 'course-v1:*', '', 'jdoe in all course-v1'],
+      ['every library of the platform', 'lib:*', '', 'jdoe in all lib'],
+    ])('words %s', (_case, scope, scopeDisplayName, expected) => {
+      expect(format(scope, scopeDisplayName)).toBe(expected);
+    });
+
+    it('treats a wildcard of another organization as a single scope', () => {
+      expect(format('course-v1:OtherOrg+*')).toBe('jdoe in course-v1:OtherOrg+* (course-v1)');
     });
   });
 
