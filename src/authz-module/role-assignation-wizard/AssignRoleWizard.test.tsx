@@ -576,6 +576,14 @@ describe('AssignRoleWizard — preselected role', () => {
     expect(getRoleRadio(/Course Admin/i)).not.toBeChecked();
   });
 
+  it('keeps a locked role selected, shown as a disabled select instead of the role choices', () => {
+    renderWizard({ initialRole: libraryAdmin, isRoleLocked: true });
+    const select = screen.getByRole('combobox', { name: 'Roles' });
+    expect(select).toBeDisabled();
+    expect(select).toHaveDisplayValue('Library Admin');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
   it('lets the user pick another role', async () => {
     const user = userEvent.setup();
     renderWizard({ initialRole: libraryAdmin });

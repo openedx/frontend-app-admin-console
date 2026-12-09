@@ -91,6 +91,26 @@ describe('AddRoleButton', () => {
     });
   });
 
+  describe('with a preset role', () => {
+    const libraryAdmin = authzCatalog.roles.find(({ role }) => role === 'library_admin')!;
+
+    it('opens the wizard with the role selected and locked', async () => {
+      const user = userEvent.setup();
+      renderButton({ presetRole: libraryAdmin });
+      await user.click(getButton());
+      const select = screen.getByRole('combobox', { name: 'Roles' });
+      expect(select).toBeDisabled();
+      expect(select).toHaveDisplayValue(libraryAdmin.displayName);
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    });
+
+    it('hides when the user cannot assign the preset role', () => {
+      mockUsePermissions.mockReturnValue(allow(SCOPE_TYPES.COURSE));
+      renderButton({ presetRole: libraryAdmin });
+      expect(screen.queryByRole('button', { name: /assign role/i })).not.toBeInTheDocument();
+    });
+  });
+
   describe('opening the wizard', () => {
     it('opens the assign role wizard when clicked', async () => {
       const user = userEvent.setup();

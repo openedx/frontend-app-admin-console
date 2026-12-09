@@ -4,10 +4,13 @@ import { Button } from '@openedx/paragon';
 import { Plus } from '@openedx/paragon/icons';
 
 import baseMessages from '@src/authz-module/messages';
+import type { Role } from '@src/authz-module/catalog';
 import { AssignRoleWizard, useAssignableRoleGroups } from '@src/authz-module/role-assignation-wizard';
 
 interface AddRoleButtonProps {
   presetUsername?: string;
+  /** Role the wizard opens with, locked so it can't change. The button hides if the user can't assign it. */
+  presetRole?: Role;
   iconBefore?: ComponentType;
   variant?: ComponentProps<typeof Button>['variant'];
 }
@@ -20,15 +23,19 @@ interface AddRoleButtonProps {
  * The wizard is mounted only while open, never hidden: each opening gets its own state
  * and its own request state
  */
-const AddRoleButton = ({ presetUsername, iconBefore = Plus, variant = 'primary' }: AddRoleButtonProps) => {
+const AddRoleButton = ({
+  presetUsername, presetRole, iconBefore = Plus, variant = 'primary',
+}: AddRoleButtonProps) => {
   const intl = useIntl();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   const {
-    canAssignRole, roleGroups, isLoading: isLoadingRoles, isError: isRolesError,
+    canAssignRole, roleGroups, getAssignableScopeType, isLoading: isLoadingRoles, isError: isRolesError,
   } = useAssignableRoleGroups();
 
-  if (!canAssignRole) {
+  const presetScopeType = presetRole && getAssignableScopeType(presetRole);
+
+  if (!canAssignRole || (presetRole && !presetScopeType)) {
     return null;
   }
 
@@ -47,6 +54,8 @@ const AddRoleButton = ({ presetUsername, iconBefore = Plus, variant = 'primary' 
           isOpen
           onClose={() => setIsWizardOpen(false)}
           initialUsers={presetUsername}
+          initialRole={presetRole && presetScopeType ? { scopeType: presetScopeType, role: presetRole.role } : undefined}
+          isRoleLocked={!!presetRole}
           roleGroups={roleGroups}
           isLoadingRoles={isLoadingRoles}
           isRolesError={isRolesError}

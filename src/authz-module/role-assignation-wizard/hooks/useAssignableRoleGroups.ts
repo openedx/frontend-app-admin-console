@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { usePermissions } from '@openedx/frontend-base';
 
 import { MANAGE_TEAM_PERMISSIONS, SCOPE_TYPES } from '@src/authz-module/constants';
 import { useAuthzCatalog } from '@src/authz-module/catalog';
+import type { Role } from '@src/authz-module/catalog';
 import { useCourseAuthoringFlag } from '@src/authz-module/hooks/useCourseAuthoringFlag';
 import type { RoleGroup } from '../components/SelectUsersAndRoleStep';
 
@@ -36,8 +37,17 @@ const useAssignableRoleGroups = () => {
     scopeTypes, manageableKey, isCourseAuthoringEnabled, getScopeCatalog,
   ]);
 
+  // The first of the role's scope types where the user may assign it, if any. Every entry point
+  // that opens the wizard on a given role asks this, so they all agree on where it is assigned.
+  const getAssignableScopeType = useCallback(
+    ({ role: roleKey, scopeTypes: roleScopeTypes }: Pick<Role, 'role' | 'scopeTypes'>) => roleGroups.find(
+      ({ scopeType, roles }) => roleScopeTypes.includes(scopeType) && roles.some(({ role }) => role === roleKey),
+    )?.scopeType,
+    [roleGroups],
+  );
+
   return {
-    canAssignRole, roleGroups, isLoading, isError,
+    canAssignRole, roleGroups, getAssignableScopeType, isLoading, isError,
   };
 };
 

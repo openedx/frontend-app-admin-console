@@ -29,6 +29,8 @@ interface SelectUsersAndRoleStepProps {
   isRolesError?: boolean;
   invalidUsers: string[];
   inputRef?: React.RefObject<HTMLTextAreaElement>;
+  /** The selected role can't change, e.g. when assigning from the role's own page. */
+  isRoleLocked?: boolean;
 }
 
 // Header of the roles of each scope type.
@@ -49,11 +51,15 @@ const SelectUsersAndRoleStep = ({
   isRolesError = false,
   invalidUsers,
   inputRef,
+  isRoleLocked = false,
 }: SelectUsersAndRoleStepProps) => {
   const intl = useIntl();
   const idPrefix = useId();
   const rolesHeadingId = `${idPrefix}-roles`;
   const visibleRoleGroups = roleGroups.filter(({ roles }) => roles.length > 0);
+  const lockedRole = isRoleLocked && selectedRole
+    ? visibleRoleGroups.flatMap(({ roles }) => roles).find(({ role }) => role === selectedRole.role)
+    : undefined;
 
   // Roles offered in several scope types aren't supported yet, so the role identifies its scope type.
   const handleRoleChange = (role: string) => {
@@ -96,8 +102,21 @@ const SelectUsersAndRoleStep = ({
           {intl.formatMessage(messages['wizard.step1.roles.error'])}
         </Alert>
       )}
+      {/* Shown as a select that can't be opened, so it reads as already chosen. */}
+      {lockedRole && (
+        <Form.Group controlId={`${idPrefix}-locked-role`}>
+          <Form.Control
+            as="select"
+            value={lockedRole.role}
+            disabled
+            aria-labelledby={rolesHeadingId}
+          >
+            <option value={lockedRole.role}>{lockedRole.displayName}</option>
+          </Form.Control>
+        </Form.Group>
+      )}
       {/* A single role is assigned, so all the roles form one required radio group, split by scope type. */}
-      {visibleRoleGroups.length > 0 && (
+      {!isRoleLocked && visibleRoleGroups.length > 0 && (
         <Form.RadioSet
           name="role-selection"
           aria-labelledby={rolesHeadingId}
