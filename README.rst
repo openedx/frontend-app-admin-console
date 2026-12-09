@@ -90,6 +90,25 @@ This frontend app can be customized using the `<Slot />` component from `fronten
 
 The parts of this frontend app that can be customized in that manner are documented `here </src/slots>`_.
 
+AuthZ Catalog Icons
+===================
+The AuthZ role catalog API sends an icon identifier, such as ``book_open`` or
+``visibility``, for each category and permission. These identifiers are not
+Paragon icon names.
+
+* **Source of truth:** `openedx-authz <https://github.com/openedx/openedx-authz>`_
+  defines which identifiers exist.
+* **Mapping:** ``src/authz-module/catalog/CatalogIcon.tsx`` maps each identifier
+  to a Paragon icon. Render catalog icons with ``<CatalogIcon name={icon} />``;
+  do not import the Paragon icon directly.
+* **Unknown identifiers:** an identifier missing from the map renders an empty
+  space of the same size, so the layout does not shift. A ``null`` icon renders
+  nothing.
+
+When openedx-authz adds an identifier, add its entry to the map and a case to
+``CatalogIcon.test.tsx``. See `ADR 0004 </docs/decisions/0004-authz-catalog.rst>`_
+for the rationale.
+
 
 Development Roadmap
 ===================

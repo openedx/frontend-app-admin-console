@@ -83,13 +83,13 @@ The hook memoizes each scope type's catalog, so its identity is stable between r
 
 **6. CatalogIcon owns the mapping from catalog identifiers to icons.**
 
-The backend and frontend will agree on a supported set of icon identifiers, independent of Paragon's exported names. The frontend will map each identifier to an available icon component. This keeps the catalog contract independent of the icon library and version selected by the downstream site. See the `backend icon contract discussion`_. The identifier set and its mappings have not been finalized yet.
+The backend and frontend agree on a supported set of icon identifiers, independent of Paragon's exported names. openedx-authz is the source of truth for that set, and the frontend maps each identifier to an available icon component. This keeps the catalog contract independent of the icon library and version selected by the downstream site. See the `backend icon contract discussion`_.
 
 Consumers pass the catalog's icon identifier to ``<CatalogIcon name={icon} />`` without interpreting it or importing the corresponding icon themselves. The component preserves an empty icon of the same size for unknown identifiers and renders nothing when the catalog sends no icon.
 
-**Temporary implementation.** ``CatalogIcon`` currently accepts Paragon icon names and lazy-imports ``@openedx/paragon/icons/es5/<name>.js``, with one ``React.lazy`` component per name. While an icon loads, it renders the same empty placeholder. Webpack emits one small chunk per Paragon icon and excludes ``es5/index.js`` from those chunks.
+``CatalogIcon`` resolves identifiers through an explicit map from each identifier to a statically imported Paragon icon. Paragon export names such as ``RemoveRedEye`` are not identifiers and render the empty placeholder. When openedx-authz adds an identifier, the frontend adds its entry to the map; consumers do not change.
 
-Once the identifier set is agreed, the explicit frontend map will replace dynamic imports. The public ``name`` prop and fallback behavior remain unchanged, so consumers remain independent of how icons are resolved.
+This replaces an earlier temporary implementation that accepted Paragon icon names and lazy-imported one chunk per icon. The public ``name`` prop and fallback behavior did not change.
 
 **7. The catalog describes; it does not authorize.**
 
