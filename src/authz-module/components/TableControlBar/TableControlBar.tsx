@@ -12,8 +12,7 @@ import {
   Icon,
 } from '@openedx/paragon';
 import {
-  AccountBalance, Close, LocationOn, Person,
-  Warning,
+  Close, Institution, Person, Place, Warning,
 } from '@openedx/paragon/icons';
 
 import { MAX_TABLE_FILTERS_APPLIED } from '@src/authz-module/constants';
@@ -27,8 +26,8 @@ import { FilterChoice } from './types';
 
 const FILTER_CHIPS_ICONS = {
   role: Person,
-  organization: AccountBalance,
-  scope: LocationOn,
+  organization: Institution,
+  scope: Place,
 };
 
 const FILTER_GROUP_TO_ID = {

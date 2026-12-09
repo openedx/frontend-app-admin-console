@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AccountBalance } from '@openedx/paragon/icons';
+import { Institution } from '@openedx/paragon/icons';
 import { useOrgs } from '@src/authz-module/data/hooks';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { useCourseAuthoringFlag } from '@src/authz-module/hooks/useCourseAuthoringFlag';
@@ -46,7 +46,7 @@ const OrgFilter = ({
       setFilter={setFilter}
       isSearchable
       onSearchChange={handleSearchChange}
-      iconSrc={AccountBalance}
+      iconSrc={Institution}
       disabled={disabled}
     />
   );

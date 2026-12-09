@@ -39,8 +39,8 @@ export const buildCatalogRole = (role: string, fields: Partial<Role> = {}): Role
 export const authzCatalog: AuthzCatalog = {
   scopeTypes: [SCOPE_TYPES.COURSE, SCOPE_TYPES.LIBRARY],
   categories: [
-    buildCatalogCategory('course', { displayName: 'Course', icon: 'BookOpen' }),
-    buildCatalogCategory('library', { displayName: 'Library', icon: 'CollectionsBookmark' }),
+    buildCatalogCategory('course', { displayName: 'Course', icon: 'book_open' }),
+    buildCatalogCategory('library', { displayName: 'Library', icon: 'collections_bookmark' }),
   ],
   permissions: [
     buildCatalogPermission('content_libraries.edit_library_content', { categoryId: 'library', scopeTypes: [SCOPE_TYPES.LIBRARY] }),

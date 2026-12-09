@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useIntl } from '@openedx/frontend-base';
-import { LocationOn } from '@openedx/paragon/icons';
+import { Place } from '@openedx/paragon/icons';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { useCourseAuthoringFlag } from '@src/authz-module/hooks/useCourseAuthoringFlag';
 import { useScopes } from '@src/authz-module/data/hooks';
@@ -70,7 +70,7 @@ const ScopesFilter = ({
       isSearchable
       isGrouped
       onSearchChange={handleSearchChange}
-      iconSrc={LocationOn}
+      iconSrc={Place}
       disabled={disabled}
     />
   );

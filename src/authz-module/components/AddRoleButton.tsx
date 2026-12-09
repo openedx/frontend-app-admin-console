@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, type ComponentType } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
-import { Plus } from '@openedx/paragon/icons';
+import { Add } from '@openedx/paragon/icons';
 
 import baseMessages from '@src/authz-module/messages';
 import type { Role } from '@src/authz-module/catalog';
@@ -24,7 +24,7 @@ interface AddRoleButtonProps {
  * and its own request state
  */
 const AddRoleButton = ({
-  presetUsername, presetRole, iconBefore = Plus, variant = 'primary',
+  presetUsername, presetRole, iconBefore = Add, variant = 'primary',
 }: AddRoleButtonProps) => {
   const intl = useIntl();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
