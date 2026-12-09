@@ -30,6 +30,11 @@ export interface RevokeUserRolesRequest {
   querySettings?: QuerySettings;
 }
 
+export interface UpdateRoleRequest {
+  role: string;
+  description: string;
+}
+
 export interface DeleteRoleRequest {
   role: string;
   revokeAssignments?: boolean;
@@ -181,6 +186,16 @@ export const getRole = async (role: string): Promise<Role> => {
   const { data } = await getAuthenticatedHttpClient().get(url.toString());
   return camelCaseObject(data);
 };
+/**
+ * Edits the description of a custom role (openedx-authz ADR 0036) and returns the updated role.
+ * Static roles answer 400 and unknown roles 404.
+ */
+export const updateRole = async ({ role, description }: UpdateRoleRequest): Promise<Role> => {
+  const url = new URL(getApiUrl(`/api/authz/v1/roles/${encodeURIComponent(role)}/`));
+  const { data } = await getAuthenticatedHttpClient().patch(url.toString(), { description });
+  return camelCaseObject(data);
+};
+
 /**
  * Removes a custom role (openedx-authz ADR 0036). A role with members is only removed when
  * `revokeAssignments` is set, which also revokes their access.

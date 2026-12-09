@@ -11,6 +11,7 @@ import {
   validateRoleName,
   deleteRole,
   getRole,
+  updateRole,
 } from './api';
 import { SCOPE_TYPES } from '../constants';
 
@@ -226,6 +227,30 @@ describe('API functions', () => {
       mockHttpClient().mockReturnValue({ get: jest.fn().mockRejectedValue(error) });
 
       await expect(getRole('missing')).rejects.toBe(error);
+    });
+  });
+
+  describe('updateRole', () => {
+    it('patches the description and camel-cases the updated role', async () => {
+      const patch = jest.fn().mockResolvedValue({ data: { role: 'custom_designer', updated_at: '2026-01-01' } });
+      mockHttpClient().mockReturnValue({ patch });
+      const result = await updateRole({ role: 'custom_designer', description: 'New description' });
+      expect(patch).toHaveBeenCalledWith(
+        'http://localhost:8000/api/authz/v1/roles/custom_designer/',
+        { description: 'New description' },
+      );
+      expect(result).toEqual({ role: 'custom_designer', updatedAt: '2026-01-01' });
+    });
+    it('encodes the role id', async () => {
+      const patch = jest.fn().mockResolvedValue({ data: {} });
+      mockHttpClient().mockReturnValue({ patch });
+      await updateRole({ role: 'a/b c', description: '' });
+      expect(patch).toHaveBeenCalledWith('http://localhost:8000/api/authz/v1/roles/a%2Fb%20c/', { description: '' });
+    });
+    it('propagates the server error', async () => {
+      const error = { response: { status: 400 } };
+      mockHttpClient().mockReturnValue({ patch: jest.fn().mockRejectedValue(error) });
+      await expect(updateRole({ role: 'static_role', description: 'x' })).rejects.toBe(error);
     });
   });
 

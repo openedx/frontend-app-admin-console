@@ -8,6 +8,7 @@ import {
   useRevokeUserRoles,
   useDeleteRole,
   useRole,
+  useUpdateRole,
   useTeamMembersAssignments,
   useRoleAssignments,
   useOrgs,
@@ -994,6 +995,43 @@ describe('useRole', () => {
     const { result } = renderHook(() => useRole('custom_designer'), { wrapper: createWrapper() });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('useUpdateRole', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('patches the description and marks the catalog and the role as stale', async () => {
+    const patch = jest.fn().mockResolvedValue({ data: { role: 'custom_designer', description: 'New' } });
+    mockHttpClient().mockReturnValue({ patch });
+    const queryClient = new QueryClient();
+    const keys = {
+      role: ['test-app', 'authz', 'role', 'custom_designer'],
+      catalog: ['test-app', 'authz', 'catalog', ['course']],
+      catalogRoles: ['test-app', 'authz', 'catalog', 'roles', {}],
+      orgs: ['test-app', 'authz', 'organizations'],
+    };
+    Object.values(keys).forEach((key) => queryClient.setQueryData(key, 'cached'));
+    const isStale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
+
+    const { result } = renderHook(() => useUpdateRole(), {
+      wrapper: createQueryClientWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ role: 'custom_designer', description: 'New' });
+    });
+
+    expect(patch).toHaveBeenCalledWith(
+      'http://localhost:8000/api/authz/v1/roles/custom_designer/',
+      { description: 'New' },
+    );
+    expect(isStale(keys.role)).toBe(true);
+    expect(isStale(keys.catalog)).toBe(true);
+    expect(isStale(keys.catalogRoles)).toBe(true);
+    expect(isStale(keys.orgs)).toBe(false);
   });
 });
 

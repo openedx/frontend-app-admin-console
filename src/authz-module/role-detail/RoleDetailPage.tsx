@@ -28,6 +28,7 @@ import AddRoleButton from '../components/AddRoleButton';
 import DeleteRoleModal from '../components/DeleteRoleModal';
 import DuplicateRoleButton from '../components/DuplicateRoleButton';
 import { useCanManageRoles } from '../hooks/useCanManageRoles';
+import RoleDescription from './RoleDescription';
 import RoleMembersTable from './members/RoleMembersTable';
 import RolesPermissions from './permissions/RolesPermissions';
 import RolePermissionEditor from './permissions/RolePermissionEditor';
@@ -140,6 +141,8 @@ const RoleDetailPage = () => {
   } = role;
 
   const isCustom = isCustomRole(role);
+  // Static roles are read-only on the server, and only role managers may edit custom ones.
+  const canEditDescription = isCustom && canManageRoles;
 
   const revokeQuestion = assignmentToRevoke && formatAssignmentScopeMessage(
     intl,
@@ -190,6 +193,11 @@ const RoleDetailPage = () => {
         </Stack>
       ]}
     >
+      {(role.description || canEditDescription) && (
+        <div className="page-band pb-3 bg-light-100">
+          <RoleDescription role={role} canEdit={canEditDescription} />
+        </div>
+      )}
       {isCustom && (
         <div className="page-band pb-3 bg-light-100">
           <Stack direction="horizontal" gap={3} className="flex-wrap">

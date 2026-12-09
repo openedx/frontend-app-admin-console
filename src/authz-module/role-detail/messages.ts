@@ -71,6 +71,36 @@ const messages = defineMessages({
     defaultMessage: 'Delete',
     description: 'Menu item to delete a custom role',
   },
+  'authz.custom.role.description.edit.alt': {
+    id: 'authz.custom.role.description.edit.alt',
+    defaultMessage: 'Edit description',
+    description: 'Accessible label for the pencil button that edits the description of a custom role',
+  },
+  'authz.custom.role.description.input.label': {
+    id: 'authz.custom.role.description.input.label',
+    defaultMessage: 'Role description',
+    description: 'Accessible label for the input that edits the description of a custom role',
+  },
+  'authz.custom.role.description.empty': {
+    id: 'authz.custom.role.description.empty',
+    defaultMessage: 'No description',
+    description: 'Placeholder shown, to users who can edit it, when a custom role has no description',
+  },
+  'authz.custom.role.description.save': {
+    id: 'authz.custom.role.description.save',
+    defaultMessage: 'Save',
+    description: 'Button that saves the edited description of a custom role',
+  },
+  'authz.custom.role.description.saving': {
+    id: 'authz.custom.role.description.saving',
+    defaultMessage: 'Saving',
+    description: 'Label of the save button while the description of a custom role is being saved',
+  },
+  'authz.custom.role.description.cancel': {
+    id: 'authz.custom.role.description.cancel',
+    defaultMessage: 'Cancel',
+    description: 'Button that discards the edited description of a custom role',
+  },
   'authz.custom.role.last.updated': {
     id: 'authz.custom.role.last.updated',
     defaultMessage: 'Last updated: {date}',

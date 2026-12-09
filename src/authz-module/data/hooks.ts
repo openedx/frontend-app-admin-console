@@ -12,6 +12,7 @@ import {
   validateUsers, ValidateUsersRequest, GetScopesParams, validateRoleName,
   getCourseAuthoringFlagStates, CourseAuthoringFlagStates,
   getRoleAssignments, GetRoleAssignmentsResponse, deleteRole, DeleteRoleRequest, getRole,
+  updateRole, UpdateRoleRequest,
 } from './api';
 
 const authzQueryKeys = {
@@ -121,6 +122,25 @@ export const useRole = (roleId: string, enabled = true) => (
     gcTime: 0,
   })
 );
+/**
+ * React Query hook to edit the description of a custom role. Refreshes the catalog, which the
+ * role detail page and the roles table read the role from.
+ *
+ * @example
+ * const { mutateAsync: editRole } = useUpdateRole();
+ * await editRole({ role: 'custom_designer', description: 'Designs course content' });
+ */
+export const useUpdateRole = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: UpdateRoleRequest) => updateRole(data),
+    onSuccess: (_, { role }) => {
+      queryClient.invalidateQueries({ queryKey: authzQueryKeys.role(role) });
+      return invalidateAuthzCatalog(queryClient);
+    },
+  });
+};
+
 /**
  * React Query hook to remove a custom role. A role with members needs `revokeAssignments`,
  * which also revokes their access.

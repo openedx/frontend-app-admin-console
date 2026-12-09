@@ -39,6 +39,7 @@ jest.mock('@src/authz-module/data/hooks', () => ({
   useDeleteRole: jest.fn(),
   useRole: jest.fn(),
   useRevokeUserRoles: jest.fn(),
+  useUpdateRole: jest.fn(() => ({ mutateAsync: jest.fn(), isPending: false })),
 }));
 
 jest.mock('@src/authz-module/hooks/useCourseAuthoringFlag', () => ({
@@ -180,6 +181,28 @@ describe('RoleDetailPage', () => {
   it('renders the role display name as the page title', () => {
     renderRoleDetail();
     expect(screen.getByRole('heading', { name: 'Custom Instructor' })).toBeInTheDocument();
+  });
+
+  it('renders the role description with an edit button on a custom role', () => {
+    renderRoleDetail();
+    expect(screen.getByText('Custom Instructor role')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: messages['authz.custom.role.description.edit.alt'].defaultMessage })).toBeInTheDocument();
+  });
+
+  it('renders the description of a static role without an edit button', () => {
+    mockCatalogWithRoles({
+      ...mockRole, role: 'static-role', displayName: 'Static role', description: 'A built-in role', definitionKind: 'static',
+    });
+    renderRoleDetail('static-role');
+    expect(screen.getByText('A built-in role')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: messages['authz.custom.role.description.edit.alt'].defaultMessage })).not.toBeInTheDocument();
+  });
+
+  it('hides the description edit button from users who cannot manage roles', () => {
+    mockUseCanManageRoles.mockReturnValue(false);
+    renderRoleDetail();
+    expect(screen.getByText('Custom Instructor role')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: messages['authz.custom.role.description.edit.alt'].defaultMessage })).not.toBeInTheDocument();
   });
 
   it('renders the more actions dropdown button', () => {
