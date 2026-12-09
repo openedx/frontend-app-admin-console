@@ -32,9 +32,10 @@ export interface RolesQueryParams {
   pageSize: number;
 }
 
-/** A custom role to create: its name, its one resource type and the permissions it grants. */
+/** A custom role to create: its name, its description, its one resource type and the permissions it grants. */
 export interface CreateCustomRoleRequest {
   displayName: string;
+  description?: string;
   scopeType: string;
   permissions: string[];
 }
@@ -50,6 +51,7 @@ export interface CreateCustomRoleRequest {
 export const createCustomRole = async (request: CreateCustomRoleRequest): Promise<Role> => {
   const { data } = await getAuthenticatedHttpClient().post(getApiUrl('/api/authz/v1/roles/'), {
     display_name: request.displayName,
+    description: request.description ?? '',
     scope_types: [request.scopeType],
     permissions: request.permissions,
   });

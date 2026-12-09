@@ -446,11 +446,26 @@ describe('CreateCustomRole', () => {
       expect(post).toHaveBeenCalledTimes(1);
       expect(post.mock.calls[0][1]).toEqual({
         display_name: 'Course designer',
+        description: '',
         scope_types: [SCOPE_TYPES.COURSE],
         permissions: ['courses.edit_course_content', 'courses.manage_course_team', 'courses.view_course'],
       });
       expect(await screen.findByText('The Course designer role was created.')).toBeInTheDocument();
       expect(getDialog()).not.toBeInTheDocument();
+    });
+
+    it('sends the trimmed description entered on the first step', async () => {
+      const post = jest.fn().mockResolvedValue({
+        data: { role: 'custom_course_designer', display_name: 'Course designer', scope_types: [SCOPE_TYPES.COURSE] },
+      });
+      mockPost(post);
+      const user = await openWizard();
+      await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Course designer');
+      await user.type(screen.getByRole('textbox', { name: 'Description (optional)' }), '  Designs course content ');
+      await user.click(getNextButton());
+      await user.click(screen.getByRole('button', { name: 'Select all Course permissions' }));
+      await user.click(getSubmitButton());
+      expect(post.mock.calls[0][1]).toMatchObject({ description: 'Designs course content' });
     });
 
     it('shows the request as pending, and holds the wizard open until it settles', async () => {

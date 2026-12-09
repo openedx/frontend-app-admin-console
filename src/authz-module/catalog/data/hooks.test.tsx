@@ -439,12 +439,23 @@ describe('useCreateCustomRole', () => {
 
     expect(post).toHaveBeenCalledWith(expect.stringMatching(/\/api\/authz\/v1\/roles\/$/), {
       display_name: 'Course designer',
+      description: '',
       scope_types: [SCOPE_TYPES.COURSE],
       permissions: ['courses.view_course', 'courses.edit_course_content'],
     });
     expect(role).toMatchObject({
       role: 'custom_course_designer', displayName: 'Course designer', definitionKind: 'user_defined', userCount: 0,
     });
+  });
+
+  it('sends the description when there is one', async () => {
+    const post = jest.fn().mockResolvedValue({ data: createdRole });
+    mockHttpClient().mockReturnValue({ post });
+    const { result } = renderHook(() => useCreateCustomRole(), { wrapper: createQueryClientWrapper() });
+    await act(async () => {
+      await result.current.mutateAsync({ ...request, description: 'Designs course content' });
+    });
+    expect(post.mock.calls[0][1]).toMatchObject({ description: 'Designs course content' });
   });
 
   it('refreshes the catalog once the role is created', async () => {

@@ -48,6 +48,7 @@ const NameAndResourceStep = ({
   const sourceRoleToggleId = `${idPrefix}-source-role-toggle`;
   const sourceRoleErrorId = `${idPrefix}-source-role-error`;
   const nameInputId = `${idPrefix}-name`;
+  const descriptionInputId = `${idPrefix}-description`;
   const startFromCards = useRef<Record<string, HTMLDivElement | null>>({});
   const [isNameTouched, setIsNameTouched] = useState(false);
   // The name is auto-focused on open, so a blur only counts as touched once the user has interacted with the field.
@@ -130,6 +131,22 @@ const NameAndResourceStep = ({
         )}
         <Form.Control.Feedback type="default">
           {formatMessage(messages['authz.roles.create.wizard.name.helper'])}
+        </Form.Control.Feedback>
+      </Form.Group>
+
+      <Form.Group controlId={descriptionInputId} className="mb-0">
+        <Form.Label className="h4 text-primary">
+          {formatMessage(messages['authz.roles.create.wizard.description.label'])}
+        </Form.Label>
+        <Form.Control
+          as="textarea"
+          rows={3}
+          value={draft.description}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange({ description: e.target.value })}
+          placeholder={formatMessage(messages['authz.roles.create.wizard.description.placeholder'])}
+        />
+        <Form.Control.Feedback type="default">
+          {formatMessage(messages['authz.roles.create.wizard.description.helper'])}
         </Form.Control.Feedback>
       </Form.Group>
 
