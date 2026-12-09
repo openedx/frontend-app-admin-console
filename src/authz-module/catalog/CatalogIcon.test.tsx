@@ -36,11 +36,12 @@ describe('CatalogIcon', () => {
   });
 
   it.each(['not_an_authz_icon', '../index', 'RemoveRedEye', 'remove_red_eye'])(
-    'renders nothing for an unmapped identifier (%s)',
+    'keeps an empty icon in place for an unmapped identifier (%s)',
     (name) => {
-      const { container } = render(<CatalogIcon name={name} />);
+      const { container } = render(<CatalogIcon name={name} size="sm" />);
 
-      expect(container).toBeEmptyDOMElement();
+      expect(container.querySelector('.pgn__icon')).toBeInTheDocument();
+      expect(container.querySelector('svg')).not.toBeInTheDocument();
     },
   );
 

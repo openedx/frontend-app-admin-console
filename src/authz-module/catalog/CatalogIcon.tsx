@@ -209,12 +209,16 @@ const catalogIcons = new Map<string, ParagonIconProps['src']>([
   ['lightbulb', Lightbulb],
 ]);
 
-/** Renders the mapped icon, or nothing for a null or unknown identifier. */
+const NoIcon = () => null;
+
+/**
+ * Renders the mapped icon. For an unknown identifier it renders an empty icon of the same size, so
+ * the layout doesn't shift. When the catalog sends no icon, it renders nothing.
+ */
 const CatalogIcon = ({ name, ...iconProps }: CatalogIconProps) => {
   if (name === null) return null;
 
-  const icon = catalogIcons.get(name);
-  return icon ? <Icon src={icon} {...iconProps} /> : null;
+  return <Icon src={catalogIcons.get(name) ?? NoIcon} {...iconProps} />;
 };
 
 export default CatalogIcon;
