@@ -139,10 +139,8 @@ const NameAndResourceStep = ({
           {formatMessage(messages['authz.roles.create.wizard.description.label'])}
         </Form.Label>
         <Form.Control
-          as="textarea"
-          rows={3}
           value={draft.description}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange({ description: e.target.value })}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange({ description: e.target.value })}
           placeholder={formatMessage(messages['authz.roles.create.wizard.description.placeholder'])}
         />
         <Form.Control.Feedback type="default">
