@@ -7,7 +7,7 @@ import {
 } from '@openedx/paragon';
 import { Add, SpinnerSimple } from '@openedx/paragon/icons';
 import { useAuthzCatalog, useCreateCustomRole } from '@src/authz-module/catalog';
-import type { ScopeCatalog } from '@src/authz-module/catalog';
+import type { Role, ScopeCatalog } from '@src/authz-module/catalog';
 import baseMessages from '@src/authz-module/messages';
 import { ERROR_TOAST_MAP, useToastManager } from '@src/components/ToastManager/ToastManagerContext';
 import { getHttpErrorStatus } from '@src/data/utils';
@@ -59,15 +59,22 @@ const NEXT_BLOCKERS = {
 interface CreateCustomRoleWizardProps {
   /** Called on Cancel, header close and Esc, and once the role is created. */
   onClose: () => void;
+  /**
+   * Id of the role to duplicate. The wizard then opens in clone mode with this role picked, and
+   * the user still enters the name, since it becomes the new role's permanent id (ADR 0035).
+   */
+  initialSourceRole?: string;
+  /** Called with the new role once it is created and the catalog lists it, after `onClose`. */
+  onCreated?: (role: Role) => void;
 }
 
 /**
  * Full-screen modal, like the assign role wizard, so creating a role never leaves the page.
  * `Stepper` wraps it because its header, steps and action rows go into three modal slots that
- * share one context. Closing it once the role is created leaves the user on the roles table,
- * which lists the new role.
+ * share one context. Closing it once the role is created leaves the user where the wizard was
+ * opened, unless `onCreated` takes them elsewhere.
  */
-export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps) => {
+export const CreateCustomRoleWizard = ({ onClose, initialSourceRole, onCreated }: CreateCustomRoleWizardProps) => {
   const { formatMessage } = useIntl();
   const { showToast, Bold, Br } = useToastManager();
   const createRole = useCreateCustomRole();
@@ -78,7 +85,9 @@ export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps)
     scopeTypes, getScopeCatalog, getRole, isLoading, isError,
   } = useAuthzCatalog();
   const [activeStep, setActiveStep] = useState<StepKey>(STEPS.NAME_AND_RESOURCE);
-  const [draft, setDraft] = useState<CustomRoleDraft>(EMPTY_CUSTOM_ROLE_DRAFT);
+  const [draft, setDraft] = useState<CustomRoleDraft>(() => (initialSourceRole
+    ? { ...EMPTY_CUSTOM_ROLE_DRAFT, startFrom: START_FROM.CLONE, sourceRole: initialSourceRole }
+    : EMPTY_CUSTOM_ROLE_DRAFT));
   // Set once Next is pressed with a missing answer, so the step shows its errors from then on.
   const [hasTriedNext, setHasTriedNext] = useState(false);
   // Counts the presses of a blocked Next, so the step can move focus to the first missing answer.
@@ -224,6 +233,7 @@ export const CreateCustomRoleWizard = ({ onClose }: CreateCustomRoleWizardProps)
         type: 'success',
       });
       onClose();
+      onCreated?.(role);
     } catch (error) {
       const status = getHttpErrorStatus(error);
       const errorKey = status === undefined ? undefined : CREATE_ERRORS[status];

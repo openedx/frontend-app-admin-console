@@ -6,7 +6,7 @@ import { authzCatalog, buildCatalogRole, mockAuthzCatalog } from '@src/authz-mod
 import { SCOPE_TYPES } from '@src/authz-module/constants';
 import { useValidateRoleName } from '../../data/hooks';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
-import CreateCustomRole from './CreateCustomRole';
+import CreateCustomRole, { CreateCustomRoleWizard } from './CreateCustomRole';
 
 jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
@@ -72,6 +72,12 @@ describe('CreateCustomRole', () => {
     expect(screen.getByText('Permissions')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveValue('');
     expect(screen.getByText('Shown when administrators assign access.')).toBeInTheDocument();
+  });
+
+  it('focuses the role name when it opens', async () => {
+    await openWizard();
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveFocus());
   });
 
   it('limits the role name to the 255 characters the backend accepts', async () => {
@@ -673,6 +679,15 @@ describe('CreateCustomRole', () => {
       expect(name).toBeInvalid();
     });
 
+    it('does not flag the auto-focused name as missing when it loses focus untouched', async () => {
+      const user = await openWizard();
+      const name = screen.getByRole('textbox', { name: 'Role name' });
+      expect(name).toHaveFocus();
+      await user.click(screen.getByRole('radio', { name: /clone from role/i }));
+      expect(screen.queryByText('Enter a role name.')).not.toBeInTheDocument();
+      expect(name).toHaveAttribute('aria-invalid', 'false');
+      expect(name).not.toHaveClass('is-invalid');
+    });
     it('asks for the role to clone, and focuses its picker', async () => {
       const user = await openWizard();
       await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Course designer');
@@ -763,6 +778,91 @@ describe('CreateCustomRole', () => {
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('dialog', { name: 'Create a new role' })).not.toBeInTheDocument();
       expect(openButton).toHaveFocus();
+    });
+  });
+});
+
+describe('CreateCustomRoleWizard', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAuthzCatalog({ catalog: catalogWithCustomRole });
+    mockValidateRoleName.mockResolvedValue({ available: true, reason: null });
+    (useValidateRoleName as jest.Mock).mockReturnValue({ mutateAsync: mockValidateRoleName, isPending: false });
+  });
+
+  describe('duplicating a role', () => {
+    const onClose = jest.fn();
+    const onCreated = jest.fn();
+
+    const openDuplicate = (sourceRole: string) => {
+      const user = userEvent.setup();
+      renderWithAllProviders(
+        <ToastManagerProvider>
+          <CreateCustomRoleWizard initialSourceRole={sourceRole} onClose={onClose} onCreated={onCreated} />
+        </ToastManagerProvider>,
+      );
+      return user;
+    };
+
+    it('opens in clone mode with the role picked and an empty name, which is still required', async () => {
+      const user = openDuplicate('course_staff');
+
+      expect(screen.getByRole('radio', { name: /clone from role/i })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('button', { name: 'Role Course Staff' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Role name' })).toHaveValue('');
+      expectNextBlocked();
+
+      await user.click(getNextButton());
+      expect(mockValidateRoleName).not.toHaveBeenCalled();
+      expect(screen.queryByRole('group', { name: 'Step 2 of 2: Permissions' })).not.toBeInTheDocument();
+    });
+
+    it('lets the user switch to start from scratch', async () => {
+      const user = openDuplicate('course_staff');
+
+      await user.click(screen.getByRole('radio', { name: /start from scratch/i }));
+
+      expect(screen.getByRole('combobox', { name: 'Resource type' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Role / })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['a built-in role', 'course_staff', ['courses.edit_course_content', 'courses.view_course']],
+      ['a custom role', 'technique_auditor', ['courses.view_course']],
+    ])('creates a copy of %s with only the name, resource type and permissions', async (_, sourceRole, permissions) => {
+      const created = {
+        role: 'custom_course_copy', display_name: 'Course copy', scope_types: [SCOPE_TYPES.COURSE],
+      };
+      const post = jest.fn().mockResolvedValue({ data: created });
+      mockHttpClient().mockReturnValue({ post });
+      const user = openDuplicate(sourceRole);
+
+      await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Course copy');
+      await user.click(getNextButton());
+      await user.click(await screen.findByRole('button', { name: 'Create' }));
+
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(post.mock.calls[0][1]).toEqual({
+        display_name: 'Course copy',
+        scope_types: [SCOPE_TYPES.COURSE],
+        permissions,
+      });
+      expect(await screen.findByText('The Course copy role was created.')).toBeInTheDocument();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ role: 'custom_course_copy' }));
+    });
+
+    it('does not report a creation that failed', async () => {
+      mockHttpClient().mockReturnValue({ post: jest.fn().mockRejectedValue(buildHttpError(400)) });
+      const user = openDuplicate('course_staff');
+
+      await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Course copy');
+      await user.click(getNextButton());
+      await user.click(await screen.findByRole('button', { name: 'Create' }));
+
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(onCreated).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
     });
   });
 });

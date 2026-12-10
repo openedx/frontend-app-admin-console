@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { Role } from '@src/authz-module/catalog/types';
 import userEvent from '@testing-library/user-event';
-import { AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH, ROUTES } from '@src/authz-module/constants';
+import {
+  AUTHZ_HOME_PATH, AUTHZ_ROLES_PERMISSIONS_PATH, ROUTES, buildRoleDetailPath,
+} from '@src/authz-module/constants';
 import { authzCatalog, mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
 import {
   useDeleteRole, useRevokeUserRoles, useRole, useRoleAssignments,
@@ -69,7 +71,29 @@ jest.mock('@src/authz-module/role-assignation-wizard/AssignRoleWizard', () => ({
 
 jest.mock('@src/authz-module/components/DuplicateRoleButton', () => ({
   __esModule: true,
-  default: () => <button>Duplicate Role</button>,
+  default: ({ onClick }: { onClick: () => void }) => <button type="button" onClick={onClick}>Duplicate Role</button>,
+}));
+
+// Tested on its own, in CreateCustomRole.test.tsx. The stub shows the role it was opened with
+// and creates a fixed copy, so the page's wiring can be checked.
+jest.mock('@src/authz-module/roles-permissions/components/CreateCustomRole', () => ({
+  CreateCustomRoleWizard: ({ initialSourceRole, onClose, onCreated }: {
+    initialSourceRole: string;
+    onClose: () => void;
+    onCreated: (role: { role: string }) => void;
+  }) => {
+    const handleCreate = () => {
+      onClose();
+      onCreated({ role: 'custom_copy' });
+    };
+    return (
+      <div role="dialog" aria-label="Create a new role">
+        <p>Cloning {initialSourceRole}</p>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="button" onClick={handleCreate}>Create</button>
+      </div>
+    );
+  },
 }));
 
 jest.mock('@src/authz-module/components/TableControlBar/ScopesFilter', () => ({
@@ -378,6 +402,59 @@ describe('RoleDetailPage', () => {
     renderRoleDetail('builtin-role');
     expect(screen.getByRole('heading', { name: 'Built-in' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Duplicate/ })).toBeInTheDocument();
+  });
+
+  describe('duplicating the role', () => {
+    const getWizard = () => screen.queryByRole('dialog', { name: 'Create a new role' });
+
+    const openFromMenu = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: messages['authz.custom.role.more.name.alt'].defaultMessage }));
+      await user.click(await screen.findByRole('button', { name: messages['authz.custom.role.action.duplicate'].defaultMessage }));
+    };
+
+    it('opens the create wizard on this custom role from the more actions menu', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+      expect(getWizard()).not.toBeInTheDocument();
+
+      await openFromMenu(user);
+
+      expect(getWizard()).toHaveTextContent('Cloning custom-role-123');
+    });
+
+    it('opens the create wizard on this built-in role from the Duplicate button', async () => {
+      const user = userEvent.setup();
+      mockCatalogWithRoles({ ...mockRole, role: 'builtin-role', definitionKind: 'static' });
+      renderRoleDetail('builtin-role');
+
+      await user.click(screen.getByRole('button', { name: 'Duplicate Role' }));
+
+      expect(getWizard()).toHaveTextContent('Cloning builtin-role');
+    });
+
+    it('stays on the role when the wizard is cancelled', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+      await openFromMenu(user);
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(getWizard()).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Custom Instructor' })).toBeInTheDocument();
+    });
+
+    // The test mounts the module routes at the root, so the app path of the copy is checked in the
+    // URL instead of rendering its page.
+    it('opens the new role once it is created', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+      await openFromMenu(user);
+
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+
+      expect(getWizard()).not.toBeInTheDocument();
+      expect(window.location.pathname).toBe(buildRoleDetailPath('custom_copy'));
+    });
   });
 
   describe('opens the tab the URL hash names', () => {
