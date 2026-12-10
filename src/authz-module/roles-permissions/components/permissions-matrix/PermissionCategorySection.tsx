@@ -65,9 +65,13 @@ const PermissionCategorySection = ({
           <span className="h4 mb-0 text-primary-400">{title}</span>
         </Collapsible.Trigger>
         <span className="small text-gray-600 mr-3">
-          {formatMessage(messages['authz.roles.create.wizard.permissions.category.count'], {
-            selected: selectedCount, total: totalCount,
-          })}
+          {isReadOnly
+            ? formatMessage(messages['authz.roles.permissions.category.count.granted'], {
+                granted: selectedCount, total: totalCount,
+              })
+            : formatMessage(messages['authz.roles.create.wizard.permissions.category.count'], {
+                selected: selectedCount, total: totalCount,
+              })}
         </span>
         {!isReadOnly && (
           <Button

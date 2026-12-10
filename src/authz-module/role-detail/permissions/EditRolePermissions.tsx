@@ -3,7 +3,7 @@ import {
 } from 'react';
 import { logError, useIntl } from '@openedx/frontend-base';
 import { Alert, Button } from '@openedx/paragon';
-import { WarningFilled } from '@openedx/paragon/icons';
+import { Info, WarningFilled } from '@openedx/paragon/icons';
 import { isCustomRole, useAuthzCatalog, useUpdateCustomRole } from '@src/authz-module/catalog';
 import type { Permission, Role } from '@src/authz-module/catalog';
 import PermissionsEditor from '@src/authz-module/roles-permissions/components/PermissionsEditor';
@@ -51,7 +51,15 @@ const EditRolePermissions = ({ role }: EditRolePermissionsProps) => {
   // Only custom roles change, and only staff and superusers can change them (openedx-authz
   // ADR 0036), as with Duplicate and Delete on the page; everyone else sees the role read-only.
   const canManageRoles = useCanManageRoles();
-  const isReadOnly = !isCustomRole(role) || !canManageRoles;
+  const isCustom = isCustomRole(role);
+  const isReadOnly = !isCustom || !canManageRoles;
+  // Says why nothing can change; Duplicate is only suggested to those who see it on the page.
+  let readOnlyNote: string | null = null;
+  if (!isCustom) {
+    readOnlyNote = canManageRoles ? 'standard.duplicate' : 'standard';
+  } else if (!canManageRoles) {
+    readOnlyNote = 'noAccess';
+  }
   const { showToast, Bold, Br } = useToastManager();
   const updateRole = useUpdateCustomRole();
   const isSaving = updateRole.isPending;
@@ -129,6 +137,11 @@ const EditRolePermissions = ({ role }: EditRolePermissionsProps) => {
 
   return (
     <>
+      {readOnlyNote && (
+        <Alert variant="info" icon={Info} className="mt-4 mb-0">
+          {intl.formatMessage(messages[`authz.custom.role.permissions.readOnly.${readOnlyNote}`])}
+        </Alert>
+      )}
       {/* Only custom roles can change; a standard role shows the permissions it grants. */}
       <PermissionsEditor
         categories={scopeCatalog.categories}

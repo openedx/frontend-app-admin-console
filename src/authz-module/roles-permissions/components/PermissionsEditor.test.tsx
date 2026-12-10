@@ -135,7 +135,7 @@ describe('PermissionsEditor', () => {
   });
 
   describe('read only', () => {
-    const getRow = (name: string) => screen.getByText(name).closest('.permission-row');
+    const getRow = (name: string) => screen.getByText(name).closest<HTMLElement>('.permission-row')!;
 
     it('lists every permission, without switches or Select all', async () => {
       const user = renderStep(['edit'], true);
@@ -147,15 +147,29 @@ describe('PermissionsEditor', () => {
       expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
     });
 
-    it('shades the permissions the role does not grant, and says so to screen readers', async () => {
+    it('labels each permission as granted or not, in visible text', async () => {
       const user = renderStep(['edit'], true);
       await user.click(screen.getByRole('button', { name: /expand all/i }));
       // Edit course is granted, and View course comes with it.
       expect(getRow('Edit course')).not.toHaveClass('permission-row--not-granted');
       expect(getRow('View course')).not.toHaveClass('permission-row--not-granted');
       expect(getRow('Create course')).toHaveClass('permission-row--not-granted');
-      expect(getRow('Create course')).toHaveTextContent('(Not granted)');
-      expect(getRow('Edit course')).not.toHaveTextContent('Not granted');
+      expect(within(getRow('Edit course')).getByText('Granted')).toBeVisible();
+      expect(within(getRow('View course')).getByText('Granted')).toBeVisible();
+      expect(within(getRow('Create course')).getByText('Not granted')).toBeVisible();
+      expect(within(getRow('Create course')).queryByText('Granted')).not.toBeInTheDocument();
+    });
+    it('counts the permissions as granted, not selected', () => {
+      renderStep(['edit'], true);
+      expect(screen.getByText('2 of 3 permissions granted')).toBeInTheDocument();
+      expect(within(getSummary()).getByText('permissions granted across 1 area')).toBeInTheDocument();
+      expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
+    });
+    it('shows no granted labels when the matrix can be edited', async () => {
+      const user = renderStep(['edit']);
+      await user.click(screen.getByRole('button', { name: /expand all/i }));
+      expect(screen.queryByText('Granted')).not.toBeInTheDocument();
+      expect(screen.queryByText('Not granted')).not.toBeInTheDocument();
     });
 
     it('does not shade any permission when the matrix can be edited', async () => {

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useIntl } from '@openedx/frontend-base';
-import { Form } from '@openedx/paragon';
+import { Form, Icon } from '@openedx/paragon';
+import { Check, Close } from '@openedx/paragon/icons';
 import type { Permission } from '@src/authz-module/catalog';
 import messages from '@src/authz-module/roles-permissions/messages';
 
@@ -17,7 +18,8 @@ interface PermissionRowProps {
  * One permission as a labeled switch with its description. A permission another chosen one
  * needs is on and locked, and says which one, so nobody wonders why the switch won't move.
  * It only says "Auto-enabled" when the user did not turn it on themselves, since that one is
- * switched off again with the permission that needs it.
+ * switched off again with the permission that needs it. Read-only, the switch is replaced by
+ * a "Granted" or "Not granted" label with an icon.
  */
 const PermissionRow = ({
   permission, isOn, isChosen, requiredByNames, onToggle, isReadOnly = false,
@@ -28,26 +30,19 @@ const PermissionRow = ({
   const lockId = `${idPrefix}-lock`;
   // Nothing moves in a read-only row, so there is no lock to explain.
   const isLocked = !isReadOnly && !!requiredByNames?.length;
-  // Without a switch, a permission the role doesn't grant is shaded so it doesn't read as granted.
+  // Without a switch, each row says in words whether the role grants it.
   const isNotGranted = isReadOnly && !isOn;
 
   return (
     <div
       className={`permission-row d-flex align-items-center justify-content-between border-top border-light-400 px-3 py-2${
-        isNotGranted ? ' permission-row--not-granted bg-light-300 text-gray-400' : ''}`}
+        isNotGranted ? ' permission-row--not-granted' : ''}`}
     >
       <div className="pr-4">
         <div className="d-flex align-items-center flex-wrap">
           {isReadOnly
             ? (
-                <span className="small mb-0 d-block">
-                  {permission.displayName}
-                  {isNotGranted && (
-                    <span className="sr-only">
-                      {` (${formatMessage(messages['authz.roles.permissions.row.notGranted'])})`}
-                    </span>
-                  )}
-                </span>
+                <span className="small mb-0 d-block">{permission.displayName}</span>
               )
             : <label htmlFor={idPrefix} className="small mb-0 d-block">{permission.displayName}</label>}
           {isLocked && (
@@ -59,11 +54,20 @@ const PermissionRow = ({
           )}
         </div>
         {permission.description && (
-          <p id={descriptionId} className={`x-small mb-0 ${isNotGranted ? 'text-gray-400' : 'text-gray-500'}`}>
+          <p id={descriptionId} className="x-small mb-0 text-gray-500">
             {permission.description}
           </p>
         )}
       </div>
+      {isReadOnly && (
+        <span
+          className={`permission-row__status x-small text-nowrap d-flex align-items-center ${
+            isOn ? 'text-success-700' : 'text-gray-700'}`}
+        >
+          <Icon src={isOn ? Check : Close} size="xs" className={`mr-1${isOn ? '' : ' text-danger'}`} />
+          {formatMessage(messages[`authz.roles.permissions.row.${isOn ? 'granted' : 'notGranted'}`])}
+        </span>
+      )}
       {!isReadOnly && (
         <Form.Switch
           id={idPrefix}

@@ -144,6 +144,34 @@ describe('EditRolePermissions', () => {
       .not.toBeInTheDocument();
   });
 
+  describe('read-only note', () => {
+    const note = (key: string) => messages[`authz.custom.role.permissions.readOnly.${key}`].defaultMessage;
+    const standardRole = { ...role, definitionKind: 'static' as const };
+    const renderRole = (shownRole: typeof role) => renderWithAllProviders(
+      <ToastManagerProvider><EditRolePermissions role={shownRole} /></ToastManagerProvider>,
+    );
+
+    it('suggests duplicating a default role to a user who can manage roles', () => {
+      renderRole(standardRole);
+      expect(screen.getByRole('alert')).toHaveTextContent(note('standard.duplicate'));
+    });
+    it('says a default role cannot be edited, without suggesting Duplicate, to a user who cannot manage roles', () => {
+      mockUseCanManageRoles.mockReturnValue(false);
+      renderRole(standardRole);
+      expect(screen.getByRole('alert')).toHaveTextContent(note('standard'));
+      expect(screen.queryByText(/Duplicate/)).not.toBeInTheDocument();
+    });
+    it('says the user cannot edit a custom role when they cannot manage roles', () => {
+      mockUseCanManageRoles.mockReturnValue(false);
+      renderRole(role);
+      expect(screen.getByRole('alert')).toHaveTextContent(note('noAccess'));
+    });
+    it('shows no note when the role can be edited', () => {
+      renderRole(role);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
   it('renders nothing for a role without a scope type', () => {
     renderWithAllProviders(
       <ToastManagerProvider><EditRolePermissions role={{ ...role, scopeTypes: [] }} /></ToastManagerProvider>,

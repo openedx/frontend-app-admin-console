@@ -118,7 +118,7 @@ const PermissionsEditor = ({
       </Col>
       {/* A quarter of the width on large screens; below that it follows the categories. */}
       <Col xs={12} lg={3} className="px-0">
-        <PermissionsSummary totalSelected={selection.selectedCount} categories={tallies} />
+        <PermissionsSummary totalSelected={selection.selectedCount} categories={tallies} isReadOnly={isReadOnly} />
       </Col>
     </Row>
   );
