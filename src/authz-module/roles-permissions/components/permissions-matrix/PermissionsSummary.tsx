@@ -29,7 +29,7 @@ const PermissionsSummary = ({ totalSelected, categories }: PermissionsSummaryPro
         <h3 className="small font-weight-bold text-primary-500 mb-1">{formatMessage(messages[`${prefix}.title`])}</h3>
         <div aria-live="polite" aria-atomic="true">
           <p className="h2 font-weight-bold text-primary-500 mb-0">{totalSelected}</p>
-          <p className="x-small text-gray-500 mb-0">
+          <p className="x-small text-gray-600 mb-0">
             {formatMessage(messages[`${prefix}.total`], { count: totalSelected, areas })}
           </p>
         </div>
@@ -50,7 +50,7 @@ const PermissionsSummary = ({ totalSelected, categories }: PermissionsSummaryPro
           <Icon src={Info} size="xs" className="mr-1" />
           {formatMessage(messages[`${prefix}.scope.title`])}
         </p>
-        <p className="x-small text-gray-500 mb-0">{formatMessage(messages[`${prefix}.scope.body`])}</p>
+        <p className="x-small text-gray-600 mb-0">{formatMessage(messages[`${prefix}.scope.body`])}</p>
       </div>
     </aside>
   );

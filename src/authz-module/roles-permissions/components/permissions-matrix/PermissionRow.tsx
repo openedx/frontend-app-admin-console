@@ -51,7 +51,7 @@ const PermissionRow = ({
               )
             : <label htmlFor={idPrefix} className="small mb-0 d-block">{permission.displayName}</label>}
           {isLocked && (
-            <span id={lockId} className="x-small bg-warning-100 text-warning-700 rounded-sm px-2 ml-2">
+            <span id={lockId} className="x-small bg-warning-100 text-gray-700 rounded-sm px-2 ml-2">
               {formatMessage(messages[`authz.roles.create.wizard.permissions.row.${isChosen ? 'requiredBy' : 'autoEnabled'}`], {
                 requiredBy: formatList(requiredByNames.map((name) => `"${name}"`), { type: 'conjunction' }),
               })}

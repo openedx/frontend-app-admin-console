@@ -64,7 +64,7 @@ const PermissionCategorySection = ({
           <CatalogIcon name={icon} className="mr-2" />
           <span className="h4 mb-0 text-primary-400">{title}</span>
         </Collapsible.Trigger>
-        <span className="small text-gray-500 mr-3">
+        <span className="small text-gray-600 mr-3">
           {formatMessage(messages['authz.roles.create.wizard.permissions.category.count'], {
             selected: selectedCount, total: totalCount,
           })}
