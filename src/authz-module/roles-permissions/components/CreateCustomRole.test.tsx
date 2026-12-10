@@ -857,8 +857,10 @@ describe('CreateCustomRoleWizard', () => {
       await user.click(await screen.findByRole('button', { name: 'Create' }));
 
       expect(post).toHaveBeenCalledTimes(1);
+
       expect(post.mock.calls[0][1]).toEqual({
         display_name: 'Course copy',
+        description: '',
         scope_types: [SCOPE_TYPES.COURSE],
         permissions,
       });
