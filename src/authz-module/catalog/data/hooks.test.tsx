@@ -5,7 +5,7 @@ import { createQueryClientWrapper, mockHttpClient } from '@src/testUtils';
 import { SCOPE_TYPES, VIEW_TEAM_ACTIONS } from '@src/authz-module/constants';
 import { CATALOG_PAGE_SIZE } from '../constants';
 import {
-  invalidateAuthzCatalog, useAuthzCatalog, useCatalogRoles, useCreateCustomRole,
+  invalidateAuthzCatalog, useAuthzCatalog, useCatalogRoles, useCreateCustomRole, useUpdateCustomRole,
 } from './hooks';
 import type { RolesQueryParams } from './api';
 
@@ -439,12 +439,23 @@ describe('useCreateCustomRole', () => {
 
     expect(post).toHaveBeenCalledWith(expect.stringMatching(/\/api\/authz\/v1\/roles\/$/), {
       display_name: 'Course designer',
+      description: '',
       scope_types: [SCOPE_TYPES.COURSE],
       permissions: ['courses.view_course', 'courses.edit_course_content'],
     });
     expect(role).toMatchObject({
       role: 'custom_course_designer', displayName: 'Course designer', definitionKind: 'user_defined', userCount: 0,
     });
+  });
+
+  it('sends the description when there is one', async () => {
+    const post = jest.fn().mockResolvedValue({ data: createdRole });
+    mockHttpClient().mockReturnValue({ post });
+    const { result } = renderHook(() => useCreateCustomRole(), { wrapper: createQueryClientWrapper() });
+    await act(async () => {
+      await result.current.mutateAsync({ ...request, description: 'Designs course content' });
+    });
+    expect(post.mock.calls[0][1]).toMatchObject({ description: 'Designs course content' });
   });
 
   it('refreshes the catalog once the role is created', async () => {
@@ -470,6 +481,90 @@ describe('useCreateCustomRole', () => {
       await expect(result.current.mutateAsync(request)).rejects.toThrow('Conflict');
     });
 
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUpdateCustomRole', () => {
+  const roleId = 'custom course/designer';
+  const updatedRole = {
+    ...buildRole(roleId, ['courses.view_course'], SCOPE_TYPES.COURSE),
+    description: 'Designs course content',
+    definition_kind: 'user_defined',
+    user_count: 2,
+    updated_at: '2025-01-02T00:00:00Z',
+  };
+  const roleUrl = /\/api\/authz\/v1\/roles\/custom%20course%2Fdesigner\/$/;
+
+  const renderUpdate = (queryClient?: QueryClient) => renderHook(() => useUpdateCustomRole(), {
+    wrapper: createQueryClientWrapper(queryClient),
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('patches only the description, with the role id encoded in the URL, and returns the role camel-cased', async () => {
+    const patch = jest.fn().mockResolvedValue({ data: updatedRole });
+    mockHttpClient().mockReturnValue({ patch });
+    const { result } = renderUpdate();
+    let role;
+    await act(async () => {
+      role = await result.current.mutateAsync({ roleId, description: 'Designs course content' });
+    });
+    expect(patch).toHaveBeenCalledWith(expect.stringMatching(roleUrl), { description: 'Designs course content' });
+    expect(role).toMatchObject({ definitionKind: 'user_defined', userCount: 2, updatedAt: '2025-01-02T00:00:00Z' });
+  });
+
+  it('sends an empty description, which clears it', async () => {
+    const patch = jest.fn().mockResolvedValue({ data: updatedRole });
+    mockHttpClient().mockReturnValue({ patch });
+    const { result } = renderUpdate();
+    await act(async () => {
+      await result.current.mutateAsync({ roleId, description: '' });
+    });
+    expect(patch).toHaveBeenCalledWith(expect.stringMatching(roleUrl), { description: '' });
+  });
+
+  it('patches only the permissions', async () => {
+    const patch = jest.fn().mockResolvedValue({ data: updatedRole });
+    mockHttpClient().mockReturnValue({ patch });
+    const { result } = renderUpdate();
+    await act(async () => {
+      await result.current.mutateAsync({ roleId, permissions: ['courses.view_course'] });
+    });
+    expect(patch).toHaveBeenCalledWith(expect.stringMatching(roleUrl), { permissions: ['courses.view_course'] });
+  });
+
+  it('patches the description and the permissions together', async () => {
+    const patch = jest.fn().mockResolvedValue({ data: updatedRole });
+    mockHttpClient().mockReturnValue({ patch });
+    const { result } = renderUpdate();
+    await act(async () => {
+      await result.current.mutateAsync({ roleId, description: 'New', permissions: [] });
+    });
+    expect(patch).toHaveBeenCalledWith(expect.stringMatching(roleUrl), { description: 'New', permissions: [] });
+  });
+
+  it('refreshes the catalog once the role is saved', async () => {
+    mockHttpClient().mockReturnValue({ patch: jest.fn().mockResolvedValue({ data: updatedRole }) });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderUpdate(queryClient);
+    await act(async () => {
+      await result.current.mutateAsync({ roleId, description: 'New' });
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [expect.any(String), 'authz', 'catalog'] });
+  });
+
+  it('leaves the catalog alone when the save is rejected', async () => {
+    mockHttpClient().mockReturnValue({ patch: jest.fn().mockRejectedValue(new Error('Bad Request')) });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderUpdate(queryClient);
+    await act(async () => {
+      await expect(result.current.mutateAsync({ roleId, description: 'New' })).rejects.toThrow('Bad Request');
+    });
     expect(invalidate).not.toHaveBeenCalled();
   });
 });

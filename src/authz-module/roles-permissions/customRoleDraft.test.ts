@@ -38,13 +38,13 @@ describe('getCustomRoleSeed', () => {
   ])('copies the resource type and permissions of %s when cloning', (_, sourceRole, scopeType, permissions) => {
     // The scratch resource type is ignored: a clone keeps the source role's.
     expect(getCustomRoleSeed({
-      name: 'Designer', startFrom: START_FROM.CLONE, scopeType: SCOPE_TYPES.COURSE === scopeType ? SCOPE_TYPES.LIBRARY : SCOPE_TYPES.COURSE, sourceRole,
+      ...EMPTY_CUSTOM_ROLE_DRAFT, name: 'Designer', startFrom: START_FROM.CLONE, scopeType: SCOPE_TYPES.COURSE === scopeType ? SCOPE_TYPES.LIBRARY : SCOPE_TYPES.COURSE, sourceRole,
     }, getRole)).toEqual({ scopeType, permissions });
   });
 
   it('does not share the source role permissions array', () => {
     const seed = getCustomRoleSeed({
-      name: 'Designer', startFrom: START_FROM.CLONE, scopeType: '', sourceRole: 'course_admin',
+      ...EMPTY_CUSTOM_ROLE_DRAFT, name: 'Designer', startFrom: START_FROM.CLONE, scopeType: '', sourceRole: 'course_admin',
     }, getRole);
     expect(seed?.permissions).not.toBe(getRole('course_admin')?.permissions);
   });
@@ -58,9 +58,15 @@ describe('buildCreateCustomRoleRequest', () => {
     const draft = { ...EMPTY_CUSTOM_ROLE_DRAFT, name: '  Course designer  ', scopeType: SCOPE_TYPES.LIBRARY };
     expect(buildCreateCustomRoleRequest(draft, seed, new Set(['courses.view_course']), coursePermissions)).toEqual({
       displayName: 'Course designer',
+      description: '',
       scopeType: SCOPE_TYPES.COURSE,
       permissions: ['courses.view_course'],
     });
+  });
+  it('sends the trimmed description', () => {
+    const draft = { ...EMPTY_CUSTOM_ROLE_DRAFT, name: 'Designer', description: '  Designs course content \n' };
+    expect(buildCreateCustomRoleRequest(draft, seed, new Set(), coursePermissions).description)
+      .toBe('Designs course content');
   });
 
   it('sends the granted permissions of the resource type in catalog order, and nothing else', () => {

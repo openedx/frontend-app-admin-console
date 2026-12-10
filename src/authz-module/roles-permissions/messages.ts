@@ -266,6 +266,21 @@ const messages = defineMessages({
     defaultMessage: 'Shown when administrators assign access.',
     description: 'Helper text of the custom role name field',
   },
+  'authz.roles.create.wizard.description.label': {
+    id: 'authz.roles.create.wizard.description.label',
+    defaultMessage: 'Description (optional)',
+    description: 'Label of the custom role description field',
+  },
+  'authz.roles.create.wizard.description.placeholder': {
+    id: 'authz.roles.create.wizard.description.placeholder',
+    defaultMessage: 'e.g. Views and edits course content',
+    description: 'Placeholder of the custom role description field',
+  },
+  'authz.roles.create.wizard.description.helper': {
+    id: 'authz.roles.create.wizard.description.helper',
+    defaultMessage: 'Explains the responsibilities of this role, so administrators know who should be assigned.',
+    description: 'Helper text of the custom role description field',
+  },
   'authz.roles.create.wizard.startFrom.label': {
     id: 'authz.roles.create.wizard.startFrom.label',
     defaultMessage: 'Start from',

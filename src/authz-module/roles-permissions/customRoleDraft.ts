@@ -13,6 +13,8 @@ export type StartFrom = typeof START_FROM[keyof typeof START_FROM];
 /** What the first step of the create custom role wizard collects. */
 export interface CustomRoleDraft {
   name: string;
+  // Optional free text, sent as is apart from surrounding whitespace.
+  description: string;
   startFrom: StartFrom;
   // The resource type picked in scratch mode. Clone mode takes it from the source role instead.
   scopeType: string;
@@ -28,6 +30,7 @@ export interface CustomRoleSeed {
 
 export const EMPTY_CUSTOM_ROLE_DRAFT: CustomRoleDraft = {
   name: '',
+  description: '',
   startFrom: START_FROM.SCRATCH,
   scopeType: '',
   sourceRole: null,
@@ -79,6 +82,7 @@ export const buildCreateCustomRoleRequest = (
   permissions: Permission[],
 ): CreateCustomRoleRequest => ({
   displayName: draft.name.trim(),
+  description: draft.description.trim(),
   scopeType: seed.scopeType,
   permissions: permissions.filter(({ id }) => effective.has(id)).map(({ id }) => id),
 });
