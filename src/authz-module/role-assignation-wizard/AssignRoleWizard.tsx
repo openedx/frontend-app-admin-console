@@ -30,7 +30,7 @@ interface AssignRoleWizardProps {
   onClose: () => void;
   initialUsers?: string;
   /**
-   * Role selected when the wizard opens, e.g. from a roles table row. It stays changeable
+   * Role selected when the wizard opens. It stays changeable
    * unless `isRoleLocked` is set, and is ignored unless it is one of `roleGroups`.
    */
   initialRole?: SelectedRole;

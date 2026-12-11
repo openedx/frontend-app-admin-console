@@ -1,11 +1,11 @@
-import { useState, type ComponentProps, type ComponentType } from 'react';
+import type { ComponentProps, ComponentType } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import { Button } from '@openedx/paragon';
 import { Add } from '@openedx/paragon/icons';
 
 import baseMessages from '@src/authz-module/messages';
 import type { Role } from '@src/authz-module/catalog';
-import { AssignRoleWizard, useAssignableRoleGroups } from '@src/authz-module/role-assignation-wizard';
+import { useAssignableRoleGroups, useAssignRoleWizard } from '@src/authz-module/role-assignation-wizard';
 
 interface AddRoleButtonProps {
   presetUsername?: string;
@@ -16,22 +16,16 @@ interface AddRoleButtonProps {
 }
 
 /**
- * Opens the role assignation wizard, hosting it so the admin stays on the current page.
- * `useAssignableRoleGroups` answers both whether this button shows and which roles the
- * wizard may offer, which keeps the wizard free of data concerns.
- *
- * The wizard is mounted only while open, never hidden: each opening gets its own state
- * and its own request state
+ * Opens the role assignation wizard hosted by the page's `AssignRoleWizardProvider`, so the
+ * admin stays on the current page. `useAssignableRoleGroups` answers whether this button shows.
  */
 const AddRoleButton = ({
   presetUsername, presetRole, iconBefore = Add, variant = 'primary',
 }: AddRoleButtonProps) => {
   const intl = useIntl();
-  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const { openAssignRoleWizard } = useAssignRoleWizard();
 
-  const {
-    canAssignRole, roleGroups, getAssignableScopeType, isLoading: isLoadingRoles, isError: isRolesError,
-  } = useAssignableRoleGroups();
+  const { canAssignRole, getAssignableScopeType } = useAssignableRoleGroups();
 
   const presetScopeType = presetRole && getAssignableScopeType(presetRole);
 
@@ -40,28 +34,14 @@ const AddRoleButton = ({
   }
 
   return (
-    <>
-      <Button
-        size="sm"
-        iconBefore={iconBefore}
-        onClick={() => setIsWizardOpen(true)}
-        variant={variant}
-      >
-        {intl.formatMessage(baseMessages['authz.management.assign.role.title'])}
-      </Button>
-      {isWizardOpen && (
-        <AssignRoleWizard
-          isOpen
-          onClose={() => setIsWizardOpen(false)}
-          initialUsers={presetUsername}
-          initialRole={presetRole && presetScopeType ? { scopeType: presetScopeType, role: presetRole.role } : undefined}
-          isRoleLocked={!!presetRole}
-          roleGroups={roleGroups}
-          isLoadingRoles={isLoadingRoles}
-          isRolesError={isRolesError}
-        />
-      )}
-    </>
+    <Button
+      size="sm"
+      iconBefore={iconBefore}
+      onClick={() => openAssignRoleWizard({ initialUsers: presetUsername, presetRole })}
+      variant={variant}
+    >
+      {intl.formatMessage(baseMessages['authz.management.assign.role.title'])}
+    </Button>
   );
 };
 
