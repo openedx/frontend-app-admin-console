@@ -3,7 +3,7 @@ import {
 } from 'react';
 import { logError, useIntl } from '@openedx/frontend-base';
 import {
-  Stepper, Button, StatefulButton, Icon, FullscreenModal, Alert,
+  Stepper, Button, StatefulButton, Icon, FullscreenModal, Alert, Container,
 } from '@openedx/paragon';
 import { SpinnerSimple } from '@openedx/paragon/icons';
 import baseMessages from '@src/authz-module/messages';
@@ -349,7 +349,7 @@ const AssignRoleWizard = ({
           description={invalidUsers.length > 0 ? intl.formatMessage(messages['wizard.step.selectUsersAndRole.error']) : ''}
           index={0}
         >
-          <div ref={stepContentRef} tabIndex={-1} className="assign-role-wizard__step">
+          <Container ref={stepContentRef} fluid size="xl" tabIndex={-1} className="assign-role-wizard__step px-0">
             <SelectUsersAndRoleStep
               users={users}
               setUsers={handleUsersChange}
@@ -362,7 +362,7 @@ const AssignRoleWizard = ({
               inputRef={usersInputRef}
               isRoleLocked={isRoleLocked}
             />
-          </div>
+          </Container>
         </Stepper.Step>
 
         <Stepper.Step
@@ -370,14 +370,14 @@ const AssignRoleWizard = ({
           title={intl.formatMessage(messages['wizard.step.defineScope.title'])}
           index={1}
         >
-          <div ref={stepContentRef} tabIndex={-1} className="assign-role-wizard__step">
+          <Container ref={stepContentRef} fluid size="xl" tabIndex={-1} className="assign-role-wizard__step px-0">
             <DefineApplicationScopeStep
               scopeType={selectedRole?.scopeType ?? null}
               selectedScopes={selectedScopes}
               onScopeToggle={handleScopeToggle}
               assignmentFailure={assignmentFailure}
             />
-          </div>
+          </Container>
         </Stepper.Step>
       </FullscreenModal>
     </Stepper>
