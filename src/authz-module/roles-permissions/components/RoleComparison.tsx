@@ -101,7 +101,9 @@ const RoleComparison = () => {
           </ButtonGroup>
         </div>
         <div className="position-relative">
+          {/* Keyed by scope type, so switching starts a new table scrolled back to its top left. */}
           <PermissionTable
+            key={activeScopeType}
             matrix={matrix}
             roles={scopeCatalog.roles}
             title={formatScopeTypeLabel(activeScopeType, 'title')}
