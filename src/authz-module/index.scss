@@ -77,6 +77,8 @@
   .permission-table-scroll {
     overflow: auto;
     max-height: max(400px, calc(100vh - var(--permission-table-offset, 16rem)));
+    // So the header's shadow can span the visible width (`100cqw`).
+    container-type: inline-size;
   }
   .permission-table {
     border-collapse: separate;
@@ -112,26 +114,45 @@
   // Edge cues, set by `useScrollEdges`: a shadow on a pinned zone only once something has passed
   // under it, and a fade on the right while more roles are hidden there. None without overflow.
   // All take the color of Paragon's sticky shadows, as the modal footer does.
+  // Each shadow is drawn once where they meet, since two translucent shadows on top of each other
+  // look darker:
+  // - The column's is a strip as tall as each cell, not a blurred box-shadow, which bled into the
+  //   rows above and below and into the header's shadow.
+  // - The header's is drawn by the corner alone, across the visible width, so the role headers
+  //   scrolled under the corner don't add theirs under it.
+  // - Where the two cross, the header's leaves out the column's strip.
   .permission-table-scroll[data-scrolled-x] {
-    .permission-table__pinned,
-    .permission-table__corner {
-      box-shadow: 4px 0 8px -4px var(--pgn-elevation-sticky-shadow-bottom-1-color);
+    .permission-table__pinned::before,
+    .permission-table__corner::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 100%;
+      width: 6px;
+      background: linear-gradient(to right, var(--pgn-elevation-sticky-shadow-bottom-1-color), transparent);
+      pointer-events: none;
     }
   }
-  .permission-table-scroll[data-scrolled-y] .permission-table thead th::after {
+  .permission-table-scroll[data-scrolled-y] .permission-table thead .permission-table__corner::after {
     content: '';
     position: absolute;
     top: 100%;
     left: 0;
-    right: 0;
+    width: 100cqw;
     height: 6px;
     background: linear-gradient(var(--pgn-elevation-sticky-shadow-bottom-1-color), transparent);
     pointer-events: none;
   }
+  .permission-table-scroll[data-scrolled-x][data-scrolled-y] .permission-table thead .permission-table__corner::after {
+    $gap-start: var(--permission-col-width);
+    $gap-end: calc(var(--permission-col-width) + 6px);
+    -webkit-mask-image: linear-gradient(to right, #000 $gap-start, transparent $gap-start, transparent $gap-end, #000 $gap-end);
+    mask-image: linear-gradient(to right, #000 $gap-start, transparent $gap-start, transparent $gap-end, #000 $gap-end);
+  }
   // Clear of the scrollbars, so they stay usable under it. A soft shadow rather than a fade to
   // white, which only showed over content; wider than the spec's 24px, which was too faint.
   .permission-table__more-right {
-    --more-right-fade-width: 48px;
     position: absolute;
     top: 0;
     right: var(--scrollbar-width, 0);
