@@ -15,10 +15,11 @@ export interface CategoryTally {
 interface PermissionsSummaryProps {
   totalSelected: number;
   categories: CategoryTally[];
+  isReadOnly?: boolean;
 }
 
 /** Side panel with the total of enabled permissions and each category's "x/y". */
-const PermissionsSummary = ({ totalSelected, categories }: PermissionsSummaryProps) => {
+const PermissionsSummary = ({ totalSelected, categories, isReadOnly = false }: PermissionsSummaryProps) => {
   const { formatMessage } = useIntl();
   const prefix = 'authz.roles.create.wizard.permissions.summary';
   const areas = categories.filter(({ selected }) => selected > 0).length;
@@ -29,8 +30,11 @@ const PermissionsSummary = ({ totalSelected, categories }: PermissionsSummaryPro
         <h3 className="small font-weight-bold text-primary-500 mb-1">{formatMessage(messages[`${prefix}.title`])}</h3>
         <div aria-live="polite" aria-atomic="true">
           <p className="h2 font-weight-bold text-primary-500 mb-0">{totalSelected}</p>
-          <p className="x-small text-gray-500 mb-0">
-            {formatMessage(messages[`${prefix}.total`], { count: totalSelected, areas })}
+          <p className="x-small text-gray-600 mb-0">
+            {formatMessage(
+              messages[isReadOnly ? 'authz.roles.permissions.summary.total.granted' : `${prefix}.total`],
+              { count: totalSelected, areas },
+            )}
           </p>
         </div>
       </div>
@@ -50,7 +54,7 @@ const PermissionsSummary = ({ totalSelected, categories }: PermissionsSummaryPro
           <Icon src={Info} size="xs" className="mr-1" />
           {formatMessage(messages[`${prefix}.scope.title`])}
         </p>
-        <p className="x-small text-gray-500 mb-0">{formatMessage(messages[`${prefix}.scope.body`])}</p>
+        <p className="x-small text-gray-600 mb-0">{formatMessage(messages[`${prefix}.scope.body`])}</p>
       </div>
     </aside>
   );

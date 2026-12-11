@@ -6,7 +6,7 @@
  */
 import { ReactElement, ReactNode, FunctionComponent } from 'react';
 import { getSiteConfig, initializeMockApp, IntlProvider, SiteContext } from '@openedx/frontend-base';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, RouterProvider, createBrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 
@@ -82,6 +82,27 @@ export const renderWithAllProviders = (ui: ReactElement, options = {}) => {
   );
 
   return render(ui, { wrapper: Wrapper, ...options });
+};
+
+/**
+ * Like `renderWithAllProviders`, but under a data router at the current URL, as the site's shell
+ * provides, for components that need one (e.g. `useBlocker`).
+ */
+export const renderWithDataRouter = (ui: ReactElement, options = {}) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const router = createBrowserRouter([{ path: '*', element: ui }]);
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <SiteContext.Provider value={mockAppContext}>
+        <IntlProvider locale="en">
+          <RouterProvider router={router} />
+        </IntlProvider>
+      </SiteContext.Provider>
+    </QueryClientProvider>,
+    options,
+  );
 };
 
 /** Render with Router + SiteContext + Intl (no React Query). */

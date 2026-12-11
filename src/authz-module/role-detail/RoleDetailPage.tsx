@@ -27,11 +27,12 @@ import messages from './messages';
 import AddRoleButton from '../components/AddRoleButton';
 import DeleteRoleModal from '../components/DeleteRoleModal';
 import DuplicateRoleButton from '../components/DuplicateRoleButton';
+import { UnsavedChangesGuard, useLeaveWithoutAsking } from '../components/UnsavedChangesGuard';
 import { useCanManageRoles } from '../hooks/useCanManageRoles';
 import RoleDescription from './RoleDescription';
 import RoleMembersTable from './members/RoleMembersTable';
-import RolesPermissions from './permissions/RolesPermissions';
-import RolePermissionEditor from './permissions/RolePermissionEditor';
+import RoleComparison from './permissions/RoleComparison';
+import EditRolePermissions from './permissions/EditRolePermissions';
 
 // Tab keys, also used as the URL hash that opens each tab (e.g. `#comparison`).
 const ROLE_DETAIL_TABS = {
@@ -54,8 +55,9 @@ const getTabFromHash = (hash: string) => {
   return ROLE_DETAIL_TABS.MEMBERS;
 };
 
-const RoleDetailPage = () => {
+const RoleDetailContent = () => {
   const intl = useIntl();
+  const leaveWithoutAsking = useLeaveWithoutAsking();
   const { roleId = '' } = useParams();
   const { hash } = useLocation();
   const navigate = useNavigate();
@@ -115,7 +117,7 @@ const RoleDetailPage = () => {
   }
 
   // Checked before the role, so a failed catalog request isn't reported as a missing role.
-  // Shown inline, as RolesPermissions does for the same catalog.
+  // Shown inline, as RoleComparison does for the same catalog.
   if (isError) {
     return (
       <div className="authz-module page-band py-4">
@@ -208,12 +210,14 @@ const RoleDetailPage = () => {
               })}
             </span>
           </Stack>
-          <Alert variant="warning" icon={Warning} className="mt-3 mb-0">
-            {intl.formatMessage(messages['authz.custom.role.members.changes.warning'], {
-              count: userCount,
-              formattedCount: intl.formatNumber(userCount, { minimumIntegerDigits: 2 }),
-            })}
-          </Alert>
+          {userCount > 0 && (
+            <Alert variant="warning" icon={Warning} className="mt-3 mb-0">
+              {intl.formatMessage(messages['authz.custom.role.members.changes.warning'], {
+                count: userCount,
+                formattedCount: intl.formatNumber(userCount, { minimumIntegerDigits: 2 }),
+              })}
+            </Alert>
+          )}
         </div>
       )}
       <Tabs
@@ -246,10 +250,10 @@ const RoleDetailPage = () => {
           />
         </Tab>
         <Tab id="role-permissions-tab" eventKey={ROLE_DETAIL_TABS.PERMISSIONS} title={intl.formatMessage(messages['authz.custom.role.tabs.permissions'])} className="page-band py-3">
-          <RolePermissionEditor />
+          <EditRolePermissions role={role} />
         </Tab>
         <Tab id="role-comparison-tab" eventKey={ROLE_DETAIL_TABS.COMPARISON} title={intl.formatMessage(messages['authz.custom.role.tabs.comparison'])} className="page-band py-3">
-          <RolesPermissions scopeType={scopeTypes[0]} />
+          <RoleComparison scopeType={scopeTypes[0]} />
         </Tab>
       </Tabs>
       {isCustom && canManageRoles && (
@@ -257,8 +261,12 @@ const RoleDetailPage = () => {
           isOpen={isDeleteRoleOpen}
           role={role}
           close={() => setIsDeleteRoleOpen(false)}
-          // The role no longer exists, so its page would only report Not Found.
-          onDeleted={() => navigate(AUTHZ_ROLES_PERMISSIONS_PATH)}
+          // The role no longer exists, so its page would only report Not Found, and its unsaved
+          // changes have nowhere to go.
+          onDeleted={() => {
+            leaveWithoutAsking();
+            navigate(AUTHZ_ROLES_PERMISSIONS_PATH);
+          }}
         />
       )}
       {isDuplicating && (
@@ -271,5 +279,12 @@ const RoleDetailPage = () => {
     </AuthZLayout>
   );
 };
+
+/** The role's description and permissions are edited in place, so leaving with changes asks first. */
+const RoleDetailPage = () => (
+  <UnsavedChangesGuard>
+    <RoleDetailContent />
+  </UnsavedChangesGuard>
+);
 
 export default RoleDetailPage;

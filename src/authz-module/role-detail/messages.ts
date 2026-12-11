@@ -111,6 +111,61 @@ const messages = defineMessages({
     defaultMessage: 'This role is assigned to {count, plural, one {{formattedCount} team member} other {{formattedCount} team members}}. Any permission changes will apply to them immediately.',
     description: 'Warning on a custom role that permission changes reach its members right away. formattedCount is count padded to two digits, e.g. 05.',
   },
+  'authz.custom.role.permissions.readOnly.standard.duplicate': {
+    id: 'authz.custom.role.permissions.readOnly.standard.duplicate',
+    defaultMessage: "This is a default role, so its permissions can't be edited. Duplicate it to customize them.",
+    description: 'Note above the read-only permissions of a default role, for a user who can duplicate it',
+  },
+  'authz.custom.role.permissions.readOnly.standard': {
+    id: 'authz.custom.role.permissions.readOnly.standard',
+    defaultMessage: "This is a default role, so its permissions can't be edited.",
+    description: 'Note above the read-only permissions of a default role, for a user who cannot manage roles',
+  },
+  'authz.custom.role.permissions.readOnly.noAccess': {
+    id: 'authz.custom.role.permissions.readOnly.noAccess',
+    defaultMessage: "You don't have permission to edit this role's permissions.",
+    description: 'Note above the read-only permissions of a custom role, for a user who cannot manage roles',
+  },
+  'authz.custom.role.changes.title': {
+    id: 'authz.custom.role.changes.title',
+    defaultMessage: "You've made some changes",
+    description: 'Title of the warning shown once the scopes of a role are changed and not saved yet',
+  },
+  'authz.custom.role.changes.description': {
+    id: 'authz.custom.role.changes.description',
+    defaultMessage: 'Your changes will not take effect until you save your progress.',
+    description: 'Body of the warning shown once the scopes of a role are changed and not saved yet',
+  },
+  'authz.custom.role.changes.save': {
+    id: 'authz.custom.role.changes.save',
+    defaultMessage: 'Save changes',
+    description: 'Button that saves the changes made to the scopes of a role',
+  },
+  'authz.custom.role.changes.saved': {
+    id: 'authz.custom.role.changes.saved',
+    defaultMessage: 'The permissions of {name} were updated.',
+    description: 'Toast shown once the new permissions of a custom role are saved',
+  },
+  'authz.custom.role.changes.error.invalid': {
+    id: 'authz.custom.role.changes.error.invalid',
+    defaultMessage: 'These permissions cannot be saved as they are. Check them, then try again.',
+    description: 'Shown when the server rejects the new permissions of a custom role as invalid',
+  },
+  'authz.custom.role.changes.error.forbidden': {
+    id: 'authz.custom.role.changes.error.forbidden',
+    defaultMessage: 'You do not have permission to edit roles.',
+    description: 'Shown when the user is not allowed to change the permissions of a custom role',
+  },
+  'authz.custom.role.changes.error.notFound': {
+    id: 'authz.custom.role.changes.error.notFound',
+    defaultMessage: 'The role "{name}" no longer exists.',
+    description: 'Shown when the custom role being edited was removed before its permissions were saved',
+  },
+  'authz.custom.role.changes.cancel': {
+    id: 'authz.custom.role.changes.cancel',
+    defaultMessage: 'Cancel',
+    description: 'Button that discards the changes made to the scopes of a role',
+  },
   'authz.custom.role.members.table.empty': {
     id: 'authz.custom.role.members.table.empty',
     defaultMessage: 'No users assigned to this role',

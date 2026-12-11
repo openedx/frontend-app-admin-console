@@ -386,6 +386,11 @@ const messages = defineMessages({
     defaultMessage: '{selected} of {total} permissions selected',
     description: 'Count shown in the header of a permissions matrix category',
   },
+  'authz.roles.permissions.category.count.granted': {
+    id: 'authz.roles.permissions.category.count.granted',
+    defaultMessage: '{granted} of {total} permissions granted',
+    description: 'Count shown in the header of a category of the read-only permissions matrix of a role',
+  },
   'authz.roles.create.wizard.permissions.category.selectAll': {
     id: 'authz.roles.create.wizard.permissions.category.selectAll',
     defaultMessage: 'Select all',
@@ -411,6 +416,16 @@ const messages = defineMessages({
     defaultMessage: 'Auto-enabled · Required by {requiredBy}',
     description: 'Label of a locked permission the user did not turn on, naming the chosen permissions that need it',
   },
+  'authz.roles.permissions.row.granted': {
+    id: 'authz.roles.permissions.row.granted',
+    defaultMessage: 'Granted',
+    description: 'Label of a permission the role grants, in the read-only permissions matrix',
+  },
+  'authz.roles.permissions.row.notGranted': {
+    id: 'authz.roles.permissions.row.notGranted',
+    defaultMessage: 'Not granted',
+    description: 'Label of a permission the role does not grant, in the read-only permissions matrix',
+  },
   'authz.roles.create.wizard.permissions.row.requiredBy': {
     id: 'authz.roles.create.wizard.permissions.row.requiredBy',
     defaultMessage: 'Required by {requiredBy}',
@@ -425,6 +440,11 @@ const messages = defineMessages({
     id: 'authz.roles.create.wizard.permissions.summary.total',
     defaultMessage: '{count, plural, one {permission} other {permissions}} selected across {areas, plural, one {# area} other {# areas}}',
     description: 'Caption under the total of selected permissions, with how many categories they come from',
+  },
+  'authz.roles.permissions.summary.total.granted': {
+    id: 'authz.roles.permissions.summary.total.granted',
+    defaultMessage: '{count, plural, one {permission} other {permissions}} granted across {areas, plural, one {# area} other {# areas}}',
+    description: 'Caption under the total of permissions a role grants, in its read-only permissions matrix, with how many categories they come from',
   },
   'authz.roles.create.wizard.permissions.summary.scope.title': {
     id: 'authz.roles.create.wizard.permissions.summary.scope.title',
