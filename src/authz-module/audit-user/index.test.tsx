@@ -1,13 +1,13 @@
 import {
   render, screen, waitFor, act, within,
 } from '@testing-library/react';
-import { IntlProvider, SiteContext } from '@openedx/frontend-base';
+import { IntlProvider, SiteContext, usePermissions } from '@openedx/frontend-base';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { mockHttpClient, mockAppContext } from '@src/testUtils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
-import { useUserAccount, useValidateUserPermissionsNonSuspense } from '@src/data/hooks';
+import { useUserAccount } from '@src/data/hooks';
 import { useUserAssignedRoles } from '@src/authz-module/data/hooks';
 import { mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
 import AuditUserPage from './index';
@@ -16,20 +16,20 @@ jest.mock('@openedx/frontend-base', () => ({
   ...jest.requireActual('@openedx/frontend-base'),
   getAuthenticatedHttpClient: jest.fn(),
   configure: jest.fn(),
-  // The user can manage every team, so the "Assign role" button shows.
-  usePermissions: jest.fn().mockReturnValue({
-    'course-v1': true, lib: true, isLoading: false,
-  }),
+  usePermissions: jest.fn(),
 }));
+
+// The user holds every permission asked for: the "Assign role" button shows and every
+// assignment can be deleted.
+const allowEverything = (query: Record<string, unknown>) => ({
+  isLoading: false,
+  ...Object.fromEntries(Object.keys(query).map((key) => [key, true])),
+});
 
 // Mock data hooks
 jest.mock('@src/data/hooks', () => ({
   ...jest.requireActual('@src/data/hooks'),
   useUserAccount: jest.fn(),
-  useValidateUserPermissionsNonSuspense: jest.fn().mockReturnValue({
-    data: [{ scope: 'lib:test', allowed: true }],
-    isLoading: false,
-  }),
 }));
 
 // Mock the useRevokeUserRoles hook
@@ -124,6 +124,7 @@ describe('AuditUserPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockAuthzCatalog();
+    (usePermissions as jest.Mock).mockImplementation(allowEverything);
     mockIsCourseViewAllowed.mockReturnValue(true);
     mockIsCourseEnabled.mockReturnValue(true);
     mockUseCourseAuthoringFlag.mockReturnValue(loadedCourseAuthoringFlag(mockIsCourseEnabled));
@@ -684,10 +685,6 @@ describe('AuditUserPage', () => {
         data: mockCourseAssignments,
         isLoading: false,
       });
-      (useValidateUserPermissionsNonSuspense as jest.Mock).mockReturnValue({
-        data: [{ scope: courseScope, allowed: true }],
-        isLoading: false,
-      });
     });
 
     it('disables the delete action for a course assignment when authoring is disabled for the course', async () => {
@@ -706,6 +703,31 @@ describe('AuditUserPage', () => {
 
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /delete role action/i })).toBeEnabled();
+      });
+    });
+
+    it('disables the delete action when the user cannot manage the assignment scope', async () => {
+      (usePermissions as jest.Mock).mockImplementation((query: Record<string, unknown>) => ({
+        ...allowEverything(query),
+        [courseScope]: false,
+      }));
+
+      renderWithRouter();
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /delete role action/i })).toBeDisabled();
+      });
+    });
+
+    it('keeps the delete action disabled while the manage permission is being checked', async () => {
+      (usePermissions as jest.Mock).mockImplementation((query: Record<string, unknown>) => (
+        courseScope in query ? { isLoading: true } : allowEverything(query)
+      ));
+
+      renderWithRouter();
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /delete role action/i })).toBeDisabled();
       });
     });
 

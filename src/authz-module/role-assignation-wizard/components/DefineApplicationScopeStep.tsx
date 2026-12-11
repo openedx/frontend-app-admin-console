@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useIntl } from '@openedx/frontend-base';
 import type { MessageDescriptor } from '@openedx/frontend-base';
-import { Alert } from '@openedx/paragon';
+import { Alert, Button } from '@openedx/paragon';
 import { WarningFilled, Error as ErrorIcon } from '@openedx/paragon/icons';
 import type { AssignmentFailure } from '@src/authz-module/role-assignation-wizard/utils';
 import { SCOPE_TYPES } from '@src/authz-module/constants';
@@ -9,6 +9,9 @@ import useScopeListData from '@src/authz-module/role-assignation-wizard/hooks/us
 import ScopeFilterBar from './ScopeFilterBar';
 import ScopeList from './ScopeList';
 import messages from '@src/authz-module/role-assignation-wizard/messages';
+import baseMessages from '@src/authz-module/messages';
+import { ERROR_TOAST_MAP, useToastManager } from '@src/components/ToastManager/ToastManagerContext';
+import { getHttpErrorStatus } from '@src/data/utils';
 
 // Label of the scope type the scopes are filtered by.
 const SCOPE_TYPE_LABELS: Partial<Record<string, MessageDescriptor>> = {
@@ -58,6 +61,17 @@ const DefineApplicationScopeStep = ({
     orgAggregateScopeItems,
   } = useScopeListData({ scopeType: scopeType ?? undefined, search: debouncedSearch, orgs: selectedOrgs });
 
+  /** Same status-to-copy mapping the toasts use, so the wording stays consistent. */
+  const { Bold, Br } = useToastManager();
+  const scopesErrorStatus = getHttpErrorStatus(queryState.error);
+  const { messageId: scopesErrorMessageId } = (
+    scopesErrorStatus !== undefined && ERROR_TOAST_MAP[scopesErrorStatus]
+  ) || ERROR_TOAST_MAP.DEFAULT;
+  // A failed later page keeps the loaded ones, so only that page is asked for again.
+  const retryScopes = () => (queryState.isFetchNextPageError ? queryState.fetchNextPage() : queryState.refetch());
+  // Without the first page there is no list to show: only the alert, not orgs or an empty state.
+  const hasFirstPageError = queryState.isError && !queryState.isFetchNextPageError;
+
   return (
     <div className="define-application-scope-step py-4">
       <h3 className="mb-4">{intl.formatMessage(messages['wizard.step.defineScope.title'])}</h3>
@@ -102,16 +116,33 @@ const DefineApplicationScopeStep = ({
         </Alert>
       )}
 
-      <ScopeList
-        orderedOrgs={orderedOrgs}
-        scopesByOrg={scopesByOrg}
-        organizations={organizations}
-        selectedScopes={selectedScopes}
-        onScopeToggle={onScopeToggle}
-        queryState={queryState}
-        platformAggregateScopeItem={platformAggregateScopeItem}
-        orgAggregateScopeItems={orgAggregateScopeItems}
-      />
+      {queryState.isError && (
+        <Alert
+          variant="danger"
+          icon={ErrorIcon}
+          className="mb-4"
+          actions={[
+            <Button key="retry" onClick={retryScopes}>
+              {intl.formatMessage(baseMessages['authz.team.toast.retry.label'])}
+            </Button>,
+          ]}
+        >
+          {intl.formatMessage(baseMessages[scopesErrorMessageId], { Bold, Br })}
+        </Alert>
+      )}
+
+      {!hasFirstPageError && (
+        <ScopeList
+          orderedOrgs={orderedOrgs}
+          scopesByOrg={scopesByOrg}
+          organizations={organizations}
+          selectedScopes={selectedScopes}
+          onScopeToggle={onScopeToggle}
+          queryState={queryState}
+          platformAggregateScopeItem={platformAggregateScopeItem}
+          orgAggregateScopeItems={orgAggregateScopeItems}
+        />
+      )}
     </div>
   );
 };

@@ -31,6 +31,9 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     isFetchingNextPage,
     isLoading,
     isError,
+    isFetchNextPageError,
+    error,
+    refetch,
   } = useScopes({
     scopeType,
     search: search || undefined,
@@ -78,7 +81,9 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     return [...orgSlugs].sort();
   }, [scopesByOrg, organizations, orgs]);
 
-  const { hasPlatformPermission, orgHasPermission } = useScopePermissions({ scopeType, orderedOrgs });
+  const {
+    hasPlatformPermission, orgHasPermission, isLoading: isLoadingPermissions,
+  } = useScopePermissions({ scopeType, orderedOrgs });
 
   const aggregateDescription = scopeType === SCOPE_TYPES.COURSE
     ? intl.formatMessage(messages['wizard.step2.scope.aggregate.description.course'])
@@ -136,7 +141,15 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     allScopes,
     totalCount,
     queryState: {
-      isLoading, isFetchingNextPage, hasNextPage, isError, fetchNextPage,
+      // The platform and org aggregates wait on the permission check, so the list does too.
+      isLoading: isLoading || isLoadingPermissions,
+      isFetchingNextPage,
+      hasNextPage,
+      isError,
+      isFetchNextPageError,
+      error,
+      fetchNextPage,
+      refetch,
     },
     platformAggregateScopeItem,
     orgAggregateScopeItems,
