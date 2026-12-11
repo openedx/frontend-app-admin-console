@@ -8,20 +8,26 @@ import AddRoleButton from '@src/authz-module/components/AddRoleButton';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { CustomErrors } from '@src/constants';
 import LoadingPage from '@src/components/LoadingPage';
-import { RolesPermissionsTable, CreateCustomRole } from '@src/authz-module/roles-permissions';
+import { RolesPermissionsTable, CreateCustomRole, RoleComparison } from '@src/authz-module/roles-permissions';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
 
 import messages from './messages';
 import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
 
-type AuthzHomeTab = 'team' | 'permissionsRoles';
+type AuthzHomeTab = 'team' | 'permissionsRoles' | 'roleComparison';
+
+/** `#role-comparison` opens Role Comparison, any other hash Roles and Permissions, and none Team Members. */
+const getTabFromHash = (hash: string): AuthzHomeTab => {
+  if (hash === '#role-comparison') return 'roleComparison';
+  return hash ? 'permissionsRoles' : 'team';
+};
 
 const AuthzHome = () => {
   const { hash } = useLocation();
   const intl = useIntl();
   const [searchParams] = useSearchParams();
   // Controlled so the header actions can follow the active tab.
-  const [activeTab, setActiveTab] = useState<AuthzHomeTab>(hash ? 'permissionsRoles' : 'team');
+  const [activeTab, setActiveTab] = useState<AuthzHomeTab>(getTabFromHash(hash));
 
   /* In the authoring repository the scope is encoded but this is to Replace spaces with '+'
      to match URL encoding format in case the 'scope' parameter is provided with spaces instead of '+'
@@ -72,6 +78,9 @@ const AuthzHome = () => {
         </Tab>
         <Tab id="libraries-permissions-roles-tab" eventKey="permissionsRoles" title={intl.formatMessage(messages['authz.tabs.permissionsRoles'])} className="page-band py-3">
           <RolesPermissionsTable />
+        </Tab>
+        <Tab id="role-comparison-tab" eventKey="roleComparison" title={intl.formatMessage(messages['authz.tabs.roleComparison'])} className="page-band py-3">
+          <RoleComparison />
         </Tab>
       </Tabs>
     </AuthZLayout>

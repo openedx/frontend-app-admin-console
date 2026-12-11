@@ -534,22 +534,9 @@ describe('RoleDetailPage', () => {
   });
 
   describe('opens the tab the URL hash names', () => {
-    const builtInRole = { ...mockRole, definitionKind: 'static' as const };
-
     it('opens Permissions for #permissions', () => {
       renderRoleDetail('custom-role-123', '#permissions');
       expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.permissions'].defaultMessage, selected: true })).toBeInTheDocument();
-    });
-
-    it('opens Comparison for #comparison on a built-in role', () => {
-      mockCatalogWithRoles(builtInRole);
-      renderRoleDetail('custom-role-123', '#comparison');
-      expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage, selected: true })).toBeInTheDocument();
-    });
-
-    it('opens Comparison for #comparison on a custom role', () => {
-      renderRoleDetail('custom-role-123', '#comparison');
-      expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage, selected: true })).toBeInTheDocument();
     });
 
     it('opens Members for an unknown hash', () => {
@@ -558,25 +545,13 @@ describe('RoleDetailPage', () => {
     });
   });
 
-  it.each([
-    ['custom', 'user_defined' as const],
-    ['built-in', 'static' as const],
-  ])('renders the Comparison tab for %s roles', (_kind, definitionKind) => {
-    mockCatalogWithRoles({ ...mockRole, definitionKind });
+  // The role comparison lives on the home page, beside Team members and Roles and permissions.
+  it('has no Comparison tab', () => {
     renderRoleDetail();
-    expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.members'].defaultMessage })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.permissions'].defaultMessage })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /comparison/i })).not.toBeInTheDocument();
   });
-
-  it('shows the roles and permissions matrix of the role scope type in the Comparison tab', async () => {
-    const user = userEvent.setup();
-    mockCatalogWithRoles({ ...mockRole, scopeTypes: ['lib'] });
-    renderRoleDetail();
-    await user.click(screen.getByRole('tab', { name: messages['authz.custom.role.tabs.comparison'].defaultMessage }));
-    expect(await screen.findByRole('columnheader', { name: 'Library Roles' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Courses' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Libraries' })).not.toBeInTheDocument();
-  });
-
   it('renders Permissions tab that can be navigated to', async () => {
     const user = userEvent.setup();
     renderRoleDetail();

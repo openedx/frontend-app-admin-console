@@ -71,14 +71,6 @@ describe('RoleComparison', () => {
     expect(screen.queryByText('See full documentation')).not.toBeInTheDocument();
   });
 
-  it('shows only the given scope type, without the buttons to switch', async () => {
-    renderWithAllProviders(<RoleComparison scopeType={SCOPE_TYPES.LIBRARY} />);
-    expect(await screen.findByRole('columnheader', { name: 'Library Roles' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Courses' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Libraries' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Course Roles' })).not.toBeInTheDocument();
-  });
-
   it('shows a loading indicator while the catalog loads', () => {
     mockAuthzCatalog({ isLoading: true });
     renderWithAllProviders(<RoleComparison />);

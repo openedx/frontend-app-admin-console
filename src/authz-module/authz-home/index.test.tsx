@@ -127,15 +127,38 @@ describe('AuthzHome', () => {
     renderAuthzHome();
     expect(screen.getByText(messages['authz.tabs.permissionsRoles'].defaultMessage)).toBeInTheDocument();
     expect(screen.getByText(messages['authz.tabs.team'].defaultMessage)).toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(3); // 2 + tab invisible for more...
+    expect(screen.getByText(messages['authz.tabs.roleComparison'].defaultMessage)).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(4); // 3 + tab invisible for more...
+  });
+
+  it('shows the roles and permissions matrix in the role comparison tab, with a button per scope type', async () => {
+    const user = userEvent.setup();
+    renderAuthzHome();
+    await user.click(screen.getByRole('tab', { name: messages['authz.tabs.roleComparison'].defaultMessage }));
+    expect(await screen.findByRole('columnheader', { name: 'Course Roles' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Courses' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Libraries' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['', 'authz.tabs.team'],
+    ['#roles-permissions', 'authz.tabs.permissionsRoles'],
+    ['#role-comparison', 'authz.tabs.roleComparison'],
+  ])('opens the tab the URL hash "%s" names', (hash, messageKey) => {
+    window.history.pushState({}, '', `/${hash}`);
+    renderAuthzHome();
+    expect(screen.getByRole('tab', { name: messages[messageKey].defaultMessage, selected: true })).toBeInTheDocument();
+    window.history.pushState({}, '', '/');
   });
 
   it('renders the roles table in the permissions tab', async () => {
     const user = userEvent.setup();
     renderAuthzHome();
     await user.click(screen.getByText(messages['authz.tabs.permissionsRoles'].defaultMessage));
-    expect(await screen.findByText('Course Admin')).toBeInTheDocument();
-    expect(screen.getByText('Library Admin')).toBeInTheDocument();
+    // The role comparison tab, mounted but hidden, also names the roles.
+    const panel = screen.getByRole('tabpanel');
+    expect(await within(panel).findByText('Course Admin')).toBeInTheDocument();
+    expect(within(panel).getByText('Library Admin')).toBeInTheDocument();
   });
 
   it('denies access to the whole page when the user may view neither courses nor libraries', () => {
