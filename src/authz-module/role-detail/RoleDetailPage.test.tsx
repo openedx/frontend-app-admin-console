@@ -10,7 +10,7 @@ import {
 } from '@src/authz-module/data/hooks';
 import deleteRoleMessages from '@src/authz-module/components/messages';
 import baseMessages from '@src/authz-module/messages';
-import { renderWithAllProviders } from '@src/testUtils';
+import { renderWithDataRouter } from '@src/testUtils';
 import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerContext';
 import AuthZModule from '@src/authz-module';
 import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
@@ -161,11 +161,12 @@ const mockCatalogWithRoles = (...roles: Role[]) => mockAuthzCatalog({
 
 /**
  * Renders the page through the module's routes, so missing roles reach its real ErrorBoundary.
- * renderWithAllProviders uses a BrowserRouter, so the URL is set for the route to read `roleId`.
+ * renderWithDataRouter uses a browser data router, as the shell does, so the URL is set for the
+ * route to read `roleId`.
  */
 const renderRoleDetail = (roleId = 'custom-role-123', hash = '') => {
   window.history.pushState({}, '', `/${ROUTES.ROLE_DETAIL_PATH.replace(':roleId', encodeURIComponent(roleId))}${hash}`);
-  return renderWithAllProviders(
+  return renderWithDataRouter(
     <ToastManagerProvider>
       <AuthZModule />
     </ToastManagerProvider>,
@@ -268,6 +269,52 @@ describe('RoleDetailPage', () => {
     await waitFor(() => {
       expect(screen.getByText(messages['authz.custom.role.action.duplicate'].defaultMessage)).toBeInTheDocument();
       expect(screen.getByText(messages['authz.custom.role.action.delete'].defaultMessage)).toBeInTheDocument();
+    });
+  });
+
+  describe('leaving with unsaved changes', () => {
+    const editDescription = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: messages['authz.custom.role.description.edit.alt'].defaultMessage }));
+      await user.type(
+        screen.getByRole('textbox', { name: messages['authz.custom.role.description.input.label'].defaultMessage }),
+        ' changed',
+      );
+    };
+    const leaveToRolesList = (user: ReturnType<typeof userEvent.setup>) => (
+      user.click(screen.getByRole('link', { name: 'Roles and Permissions' }))
+    );
+
+    it('asks before leaving with an unsaved description, and stays on Cancel', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+      await editDescription(user);
+      await leaveToRolesList(user);
+      expect(await screen.findByRole('dialog', { name: deleteRoleMessages['authz.unsaved.changes.modal.title'].defaultMessage }))
+        .toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: deleteRoleMessages['authz.unsaved.changes.modal.cancel'].defaultMessage }));
+      expect(window.location.pathname).toContain('custom-role-123');
+      expect(screen.getByRole('textbox', { name: messages['authz.custom.role.description.input.label'].defaultMessage }))
+        .toHaveValue(`${mockRole.description} changed`);
+    });
+
+    it('leaves without saving on Leave', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+      await editDescription(user);
+      await leaveToRolesList(user);
+      await user.click(await screen.findByRole('button', { name: deleteRoleMessages['authz.unsaved.changes.modal.leave'].defaultMessage }));
+      await waitFor(() => expect(`${window.location.pathname}${window.location.hash}`).toBe(AUTHZ_ROLES_PERMISSIONS_PATH));
+    });
+
+    it('does not ask after deleting the role', async () => {
+      const user = userEvent.setup();
+      renderRoleDetail();
+      await editDescription(user);
+      await user.click(screen.getByRole('button', { name: messages['authz.custom.role.more.name.alt'].defaultMessage }));
+      await user.click(await screen.findByText(messages['authz.custom.role.action.delete'].defaultMessage));
+      await user.click(screen.getByRole('button', { name: deleteRoleMessages['authz.delete.role.modal.button.delete'].defaultMessage }));
+      await waitFor(() => expect(`${window.location.pathname}${window.location.hash}`).toBe(AUTHZ_ROLES_PERMISSIONS_PATH));
+      expect(screen.queryByText(deleteRoleMessages['authz.unsaved.changes.modal.title'].defaultMessage)).not.toBeInTheDocument();
     });
   });
 

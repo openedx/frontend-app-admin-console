@@ -242,6 +242,26 @@ const messages = defineMessages({
     defaultMessage: 'The role "{role}" was deleted.',
     description: 'Toast shown after a custom role is deleted',
   },
+  'authz.unsaved.changes.modal.title': {
+    id: 'authz.unsaved.changes.modal.title',
+    defaultMessage: 'Unsaved changes',
+    description: 'Title of the modal shown when leaving a page with unsaved changes',
+  },
+  'authz.unsaved.changes.modal.body': {
+    id: 'authz.unsaved.changes.modal.body',
+    defaultMessage: 'You have changes that have not been saved. If you leave, they will be lost.',
+    description: 'Body of the modal shown when leaving a page with unsaved changes',
+  },
+  'authz.unsaved.changes.modal.cancel': {
+    id: 'authz.unsaved.changes.modal.cancel',
+    defaultMessage: 'Cancel',
+    description: 'Button of the unsaved changes modal that stays on the page, so the changes can be saved',
+  },
+  'authz.unsaved.changes.modal.leave': {
+    id: 'authz.unsaved.changes.modal.leave',
+    defaultMessage: 'Leave',
+    description: 'Button of the unsaved changes modal that drops the changes and leaves the page',
+  },
 });
 
 export default messages;

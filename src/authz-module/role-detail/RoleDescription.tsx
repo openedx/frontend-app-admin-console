@@ -7,6 +7,7 @@ import { useIntl } from '@openedx/frontend-base';
 import { useUpdateCustomRole } from '@src/authz-module/catalog';
 import type { Role } from '@src/authz-module/catalog';
 import { useToastManager } from '@src/components/ToastManager/ToastManagerContext';
+import { useUnsavedChanges } from '@src/authz-module/components/UnsavedChangesGuard';
 import messages from './messages';
 
 interface RoleDescriptionProps {
@@ -24,6 +25,8 @@ const RoleDescription = ({ role, canEdit }: RoleDescriptionProps) => {
   const { mutateAsync: updateRole, isPending } = useUpdateCustomRole();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(role.description);
+
+  useUnsavedChanges(isEditing && draft.trim() !== role.description);
 
   const startEditing = () => {
     setDraft(role.description);

@@ -27,6 +27,7 @@ import messages from './messages';
 import AddRoleButton from '../components/AddRoleButton';
 import DeleteRoleModal from '../components/DeleteRoleModal';
 import DuplicateRoleButton from '../components/DuplicateRoleButton';
+import { UnsavedChangesGuard, useLeaveWithoutAsking } from '../components/UnsavedChangesGuard';
 import { useCanManageRoles } from '../hooks/useCanManageRoles';
 import RoleDescription from './RoleDescription';
 import RoleMembersTable from './members/RoleMembersTable';
@@ -54,8 +55,9 @@ const getTabFromHash = (hash: string) => {
   return ROLE_DETAIL_TABS.MEMBERS;
 };
 
-const RoleDetailPage = () => {
+const RoleDetailContent = () => {
   const intl = useIntl();
+  const leaveWithoutAsking = useLeaveWithoutAsking();
   const { roleId = '' } = useParams();
   const { hash } = useLocation();
   const navigate = useNavigate();
@@ -259,8 +261,12 @@ const RoleDetailPage = () => {
           isOpen={isDeleteRoleOpen}
           role={role}
           close={() => setIsDeleteRoleOpen(false)}
-          // The role no longer exists, so its page would only report Not Found.
-          onDeleted={() => navigate(AUTHZ_ROLES_PERMISSIONS_PATH)}
+          // The role no longer exists, so its page would only report Not Found, and its unsaved
+          // changes have nowhere to go.
+          onDeleted={() => {
+            leaveWithoutAsking();
+            navigate(AUTHZ_ROLES_PERMISSIONS_PATH);
+          }}
         />
       )}
       {isDuplicating && (
@@ -273,5 +279,12 @@ const RoleDetailPage = () => {
     </AuthZLayout>
   );
 };
+
+/** The role's description and permissions are edited in place, so leaving with changes asks first. */
+const RoleDetailPage = () => (
+  <UnsavedChangesGuard>
+    <RoleDetailContent />
+  </UnsavedChangesGuard>
+);
 
 export default RoleDetailPage;

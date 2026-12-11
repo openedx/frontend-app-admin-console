@@ -13,6 +13,7 @@ import baseMessages from '@src/authz-module/messages';
 import { ERROR_TOAST_MAP, useToastManager } from '@src/components/ToastManager/ToastManagerContext';
 import { getHttpErrorStatus } from '@src/data/utils';
 import { useCanManageRoles } from '@src/authz-module/hooks/useCanManageRoles';
+import { useUnsavedChanges } from '@src/authz-module/components/UnsavedChangesGuard';
 import messages from '../messages';
 
 /**
@@ -96,6 +97,7 @@ const EditRolePermissions = ({ role }: EditRolePermissionsProps) => {
     [initialPermissions, permissions],
   );
   const hasChanges = !hasSamePermissions(selection.effective, initialEffective);
+  useUnsavedChanges(!isReadOnly && hasChanges);
 
   const handleCancel = () => {
     setSaveError(null);

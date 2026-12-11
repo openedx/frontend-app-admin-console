@@ -21,5 +21,23 @@ class ResizeObserver {
 
 global.ResizeObserver = ResizeObserver;
 
+// jsdom has no Fetch API, and a data router builds a Request for each navigation. Only the
+// URL, method and abort signal of a navigation are read.
+if (typeof global.Request === 'undefined') {
+  global.Request = class {
+    url: string;
+
+    method: string;
+
+    signal?: AbortSignal;
+
+    constructor(input: string | URL, init: RequestInit = {}) {
+      this.url = String(input);
+      this.method = init.method ?? 'GET';
+      this.signal = init.signal ?? undefined;
+    }
+  } as unknown as typeof Request;
+}
+
 // jsdom does not implement scrollIntoView
 window.HTMLElement.prototype.scrollIntoView = jest.fn();
