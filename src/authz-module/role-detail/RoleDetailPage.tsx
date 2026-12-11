@@ -31,14 +31,12 @@ import { UnsavedChangesGuard, useLeaveWithoutAsking } from '../components/Unsave
 import { useCanManageRoles } from '../hooks/useCanManageRoles';
 import RoleDescription from './RoleDescription';
 import RoleMembersTable from './members/RoleMembersTable';
-import RoleComparison from './permissions/RoleComparison';
 import EditRolePermissions from './permissions/EditRolePermissions';
 
-// Tab keys, also used as the URL hash that opens each tab (e.g. `#comparison`).
+// Tab keys, also used as the URL hash that opens each tab (e.g. `#permissions`).
 const ROLE_DETAIL_TABS = {
   MEMBERS: 'members',
   PERMISSIONS: 'permissions',
-  COMPARISON: 'comparison',
 } as const;
 
 const REVOKE_QUESTION_MESSAGES = {
@@ -51,7 +49,6 @@ const REVOKE_QUESTION_MESSAGES = {
 const getTabFromHash = (hash: string) => {
   const tab = hash.replace('#', '');
   if (tab === ROLE_DETAIL_TABS.PERMISSIONS) return ROLE_DETAIL_TABS.PERMISSIONS;
-  if (tab === ROLE_DETAIL_TABS.COMPARISON) return ROLE_DETAIL_TABS.COMPARISON;
   return ROLE_DETAIL_TABS.MEMBERS;
 };
 
@@ -117,7 +114,7 @@ const RoleDetailContent = () => {
   }
 
   // Checked before the role, so a failed catalog request isn't reported as a missing role.
-  // Shown inline, as RoleComparison does for the same catalog.
+  // Shown inline, as the role comparison does for the same catalog.
   if (isError) {
     return (
       <div className="authz-module page-band py-4">
@@ -251,9 +248,6 @@ const RoleDetailContent = () => {
         </Tab>
         <Tab id="role-permissions-tab" eventKey={ROLE_DETAIL_TABS.PERMISSIONS} title={intl.formatMessage(messages['authz.custom.role.tabs.permissions'])} className="page-band py-3">
           <EditRolePermissions role={role} />
-        </Tab>
-        <Tab id="role-comparison-tab" eventKey={ROLE_DETAIL_TABS.COMPARISON} title={intl.formatMessage(messages['authz.custom.role.tabs.comparison'])} className="page-band py-3">
-          <RoleComparison scopeType={scopeTypes[0]} />
         </Tab>
       </Tabs>
       {isCustom && canManageRoles && (

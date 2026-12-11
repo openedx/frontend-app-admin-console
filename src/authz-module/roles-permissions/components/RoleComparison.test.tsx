@@ -42,6 +42,19 @@ describe('RoleComparison', () => {
     expect(screen.getByRole('columnheader', { name: 'Library Roles' })).toBeInTheDocument();
   });
 
+  it('scrolls the new table back to its top left when switching the scope type', async () => {
+    const user = userEvent.setup();
+    renderWithAllProviders(<RoleComparison />);
+    const coursesTable = await screen.findByRole('region', { name: 'Course Roles' });
+    coursesTable.scrollLeft = 200;
+    coursesTable.scrollTop = 100;
+
+    await user.click(screen.getByRole('button', { name: 'Libraries' }));
+    const librariesTable = await screen.findByRole('region', { name: 'Library Roles' });
+    expect(librariesTable.scrollLeft).toBe(0);
+    expect(librariesTable.scrollTop).toBe(0);
+  });
+
   it('orders the roles from most to fewest permissions', async () => {
     mockAuthzCatalog({ scopeTypes: [SCOPE_TYPES.LIBRARY] });
     renderWithAllProviders(<RoleComparison />);
@@ -69,14 +82,6 @@ describe('RoleComparison', () => {
     await user.click(screen.getByRole('button', { name: 'Libraries' }));
 
     expect(screen.queryByText('See full documentation')).not.toBeInTheDocument();
-  });
-
-  it('shows only the given scope type, without the buttons to switch', async () => {
-    renderWithAllProviders(<RoleComparison scopeType={SCOPE_TYPES.LIBRARY} />);
-    expect(await screen.findByRole('columnheader', { name: 'Library Roles' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Courses' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Libraries' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Course Roles' })).not.toBeInTheDocument();
   });
 
   it('shows a loading indicator while the catalog loads', () => {

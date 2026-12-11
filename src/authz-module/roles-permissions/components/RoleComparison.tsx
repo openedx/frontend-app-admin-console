@@ -34,18 +34,11 @@ const SCOPE_TYPE_LABELS: Partial<Record<string, { tab: MessageDescriptor; title:
   },
 };
 
-interface RoleComparisonProps {
-  // Fixes the matrix to this scope type and hides the buttons that switch between scope types.
-  scopeType?: string;
-}
-
 /**
- * Roles and permissions matrix of one scope type at a time.
- *
- * Without `scopeType`, buttons switch between the scope types the user can view. The role detail
- * page passes the role's scope type, so it only shows that one.
+ * Roles and permissions matrix of one scope type at a time, with buttons to switch between the
+ * scope types the user can view.
  */
-const RoleComparison = ({ scopeType: fixedScopeType }: RoleComparisonProps) => {
+const RoleComparison = () => {
   const intl = useIntl();
   // The catalog only holds the scope types the user can view.
   const {
@@ -53,9 +46,7 @@ const RoleComparison = ({ scopeType: fixedScopeType }: RoleComparisonProps) => {
   } = useAuthzCatalog();
   const [selectedScopeType, setSelectedScopeType] = useState<string>();
 
-  const canSwitchScopeType = !fixedScopeType;
-  const userScopeType = selectedScopeType ?? scopeTypes[0];
-  const activeScopeType = canSwitchScopeType ? userScopeType : fixedScopeType;
+  const activeScopeType = selectedScopeType ?? scopeTypes[0];
   const scopeCatalog = activeScopeType ? getScopeCatalog(activeScopeType) : undefined;
 
   const matrix = useMemo(() => (scopeCatalog ? buildPermissionMatrix(scopeCatalog, {
@@ -96,23 +87,23 @@ const RoleComparison = ({ scopeType: fixedScopeType }: RoleComparisonProps) => {
   return (
     <>
       <Card className="bg-light-200">
-        {canSwitchScopeType && (
-          <div className="px-3 py-4">
-            <ButtonGroup size="md">
-              {scopeTypes.map((scopeType) => (
-                <Button
-                  key={scopeType}
-                  onClick={() => setSelectedScopeType(scopeType)}
-                  variant={scopeType === activeScopeType ? 'primary' : 'outline-primary'}
-                >
-                  {formatScopeTypeLabel(scopeType, 'tab')}
-                </Button>
-              ))}
-            </ButtonGroup>
-          </div>
-        )}
+        <div className="px-3 py-4">
+          <ButtonGroup size="md">
+            {scopeTypes.map((scopeType) => (
+              <Button
+                key={scopeType}
+                onClick={() => setSelectedScopeType(scopeType)}
+                variant={scopeType === activeScopeType ? 'primary' : 'outline-primary'}
+              >
+                {formatScopeTypeLabel(scopeType, 'tab')}
+              </Button>
+            ))}
+          </ButtonGroup>
+        </div>
         <div className="position-relative">
+          {/* Keyed by scope type, so switching starts a new table scrolled back to its top left. */}
           <PermissionTable
+            key={activeScopeType}
             matrix={matrix}
             roles={scopeCatalog.roles}
             title={formatScopeTypeLabel(activeScopeType, 'title')}

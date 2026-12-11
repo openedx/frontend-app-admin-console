@@ -21,6 +21,11 @@ const messages = defineMessages({
     defaultMessage: 'Roles and Permissions',
     description: 'AuthZ title for the roles tab',
   },
+  'authz.tabs.roleComparison': {
+    id: 'authz.tabs.roleComparison',
+    defaultMessage: 'Role Comparison',
+    description: 'AuthZ title for the tab that compares the permissions of the roles',
+  },
 });
 
 export default messages;

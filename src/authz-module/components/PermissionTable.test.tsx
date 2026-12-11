@@ -88,6 +88,60 @@ describe('PermissionTable', () => {
     expect(within(popover).getByText('Delete the library.')).toBeInTheDocument();
   });
 
+  it('scrolls in a region named by its title, which keyboard users can focus', () => {
+    renderWrapper(<PermissionTable roles={roles} matrix={matrix} title="Library Roles" />);
+
+    const region = screen.getByRole('region', { name: 'Library Roles' });
+    expect(region).toHaveClass('permission-table-scroll');
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByRole('table'));
+  });
+
+  // The styles show the fade with `.permission-table-scroll[data-more-right] + .permission-table__more-right`.
+  it('puts the more-roles fade right after the region, hidden from screen readers', () => {
+    renderWrapper(<PermissionTable roles={roles} matrix={matrix} title="Library Roles" />);
+
+    const fade = screen.getByRole('region', { name: 'Library Roles' }).nextElementSibling;
+    expect(fade).toHaveClass('permission-table__more-right');
+    expect(fade).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('sizes the columns by the styles, counting the roles for their minimum width', () => {
+    const { container } = renderWrapper(<PermissionTable roles={roles} matrix={matrix} />);
+
+    expect(screen.getByRole('table').style.getPropertyValue('--role-count')).toBe(String(roles.length));
+
+    const columns = container.querySelectorAll('colgroup col');
+    expect(columns).toHaveLength(roles.length + 1);
+    expect(columns[0]).toHaveClass('permission-table__permission-col');
+    [...columns].slice(1).forEach((column) => expect(column).toHaveClass('permission-table__role-col'));
+  });
+
+  it('pins the permission names and the category labels to the left, the band spanning the roles', () => {
+    renderWrapper(<PermissionTable roles={roles} matrix={matrix} title="Library Roles" />);
+
+    expect(screen.getByRole('columnheader', { name: 'Library Roles' })).toHaveClass('permission-table__corner');
+    expect(screen.getByRole('rowheader', { name: 'Delete' })).toHaveClass('permission-table__pinned');
+    const categoryCells = screen.getByText('Library').closest('tr')!.children;
+    expect(categoryCells[0]).toHaveClass('permission-table__pinned');
+    expect(categoryCells[1]).toHaveAttribute('colspan', String(roles.length));
+  });
+
+  it('heads the columns with the roles, the rows with the permissions and the groups with the categories', () => {
+    renderWrapper(<PermissionTable roles={roles} matrix={matrix} title="Library Roles" />);
+
+    expect(screen.getByRole('columnheader', { name: 'Library Roles' })).toHaveAttribute('scope', 'col');
+    roles.forEach(({ displayName }) => {
+      expect(screen.getByRole('columnheader', { name: displayName })).toHaveAttribute('scope', 'col');
+    });
+    ['View', 'Delete', 'Manage'].forEach((name) => {
+      expect(screen.getByRole('rowheader', { name })).toHaveAttribute('scope', 'row');
+    });
+    ['Library', 'Team'].forEach((name) => {
+      expect(screen.getByText(name).closest('th')).toHaveAttribute('scope', 'rowgroup');
+    });
+  });
+
   it('shows the categories without role columns when there are no roles', () => {
     renderWrapper(<PermissionTable roles={[]} matrix={matrix} />);
 

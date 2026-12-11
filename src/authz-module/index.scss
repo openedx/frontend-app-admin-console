@@ -70,37 +70,102 @@
     }
   }
 
+  // Roles x permissions matrix: one container scrolls both ways, like a spreadsheet with frozen
+  // panes. A container that scrolls sideways also scrolls down, so it caps its height and the
+  // header row sticks to its top rather than to the page; the cap keeps its horizontal
+  // scrollbar in view. Nothing between it and the cells may hide overflow, or sticky breaks.
+  .permission-table-scroll {
+    overflow: auto;
+    max-height: max(400px, calc(100vh - var(--permission-table-offset, 16rem)));
+    // So the header's shadow can span the visible width (`100cqw`).
+    container-type: inline-size;
+  }
   .permission-table {
     border-collapse: separate;
     border-spacing: 0;
-
-    td {
+    // Widths come from the <colgroup>, never from the content. The permissions column is fixed;
+    // the role columns share the rest of the width, never narrower than 192px, so a few roles
+    // fill the card and many scroll. `--role-count` is set on the table.
+    --permission-col-width: 320px;
+    --role-col-min-width: 192px;
+    table-layout: fixed;
+    width: max(100%, calc(var(--permission-col-width) + var(--role-count, 0) * var(--role-col-min-width)));
+    td,
+    tbody th {
       line-height: 24px;
     }
-
-    thead th::after {
+    .permission-table__permission-col { width: var(--permission-col-width); }
+    // Pinned zones, each with an opaque background so the cells don't show through them.
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+    thead .permission-table__corner {
+      left: 0;
+      z-index: 4;
+    }
+    .permission-table__pinned {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+  }
+  // Edge cues, set by `useScrollEdges`: a shadow on a pinned zone only once something has passed
+  // under it, and a fade on the right while more roles are hidden there. None without overflow.
+  // All take the color of Paragon's sticky shadows, as the modal footer does.
+  // Each shadow is drawn once where they meet, since two translucent shadows on top of each other
+  // look darker:
+  // - The column's is a strip as tall as each cell, not a blurred box-shadow, which bled into the
+  //   rows above and below and into the header's shadow.
+  // - The header's is drawn by the corner alone, across the visible width, so the role headers
+  //   scrolled under the corner don't add theirs under it.
+  // - Where the two cross, the header's leaves out the column's strip.
+  .permission-table-scroll[data-scrolled-x] {
+    .permission-table__pinned::before,
+    .permission-table__corner::before {
       content: '';
       position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      height: 6px;
-      background: linear-gradient(rgba(0, 0, 0, 0.15), transparent);
+      top: 0;
+      bottom: 0;
+      left: 100%;
+      width: 6px;
+      background: linear-gradient(to right, var(--pgn-elevation-sticky-shadow-bottom-1-color), transparent);
       pointer-events: none;
     }
   }
-
-  // Paragon's `.overflow-auto` lives in the `paragon` cascade layer, where its `!important`
-  // outranks anything this layer can say, so the card carries its own class instead. The
-  // matrix is 432px at min-content: only the narrowest screens need the card to scroll, and
-  // the cap is what gives the sticky header something to stick to while it is the scroller.
-  @media (--pgn-size-breakpoint-max-width-xs) {
-    .permission-table-scroll {
-      overflow: auto;
-      max-height: 80vh;
-    }
+  .permission-table-scroll[data-scrolled-y] .permission-table thead .permission-table__corner::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100cqw;
+    height: 6px;
+    background: linear-gradient(var(--pgn-elevation-sticky-shadow-bottom-1-color), transparent);
+    pointer-events: none;
   }
-
+  .permission-table-scroll[data-scrolled-x][data-scrolled-y] .permission-table thead .permission-table__corner::after {
+    $gap-start: var(--permission-col-width);
+    $gap-end: calc(var(--permission-col-width) + 6px);
+    -webkit-mask-image: linear-gradient(to right, #000 $gap-start, transparent $gap-start, transparent $gap-end, #000 $gap-end);
+    mask-image: linear-gradient(to right, #000 $gap-start, transparent $gap-start, transparent $gap-end, #000 $gap-end);
+  }
+  // Clear of the scrollbars, so they stay usable under it. A soft shadow rather than a fade to
+  // white, which only showed over content; wider than the spec's 24px, which was too faint.
+  .permission-table__more-right {
+    position: absolute;
+    top: 0;
+    right: var(--scrollbar-width, 0);
+    bottom: var(--scrollbar-height, 0);
+    width: 24px;
+    background: linear-gradient(to right, transparent, var(--pgn-elevation-sticky-shadow-bottom-1-color));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .permission-table-scroll[data-more-right] + .permission-table__more-right {
+    opacity: 1;
+  }
   // Where `.text-truncate` cuts; sized to the design's character budget.
   .authz-cell-username { max-width: 15rem; } // ~24 characters
   .authz-cell-email { max-width: 17rem; } // ~28 characters
