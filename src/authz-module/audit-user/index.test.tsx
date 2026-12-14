@@ -128,10 +128,6 @@ describe('AuditUserPage', () => {
     mockIsCourseViewAllowed.mockReturnValue(true);
     mockIsCourseEnabled.mockReturnValue(true);
     mockUseCourseAuthoringFlag.mockReturnValue(loadedCourseAuthoringFlag(mockIsCourseEnabled));
-    (useValidateUserPermissionsNonSuspense as jest.Mock).mockReturnValue({
-      data: [{ scope: 'lib:test', allowed: true }],
-      isLoading: false,
-    });
     // Set up default mock behavior for useRevokeUserRoles
     mockRevokeUserRoles.mockResolvedValue({ errors: [], completed: ['role1'] });
   });
@@ -571,9 +567,6 @@ describe('AuditUserPage', () => {
       isLoading: false,
       isError: false,
       error: null,
-    });
-    (useValidateUserPermissionsNonSuspense as jest.Mock).mockReturnValue({
-      data: [{ scope, allowed: true }], isLoading: false,
     });
 
     renderWithRouter();
