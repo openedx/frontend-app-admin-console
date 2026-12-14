@@ -1,6 +1,6 @@
 import { useIntl } from '@openedx/frontend-base';
 import { Icon, Stack } from '@openedx/paragon';
-import { RESOURCE_TYPE_DISPLAY } from '@src/authz-module/roles-permissions/constants';
+import { RESOURCE_TYPE_DISPLAY } from '@src/authz-module/roles-management';
 
 interface ResourceTypeTagsProps {
   scopeTypes: string[];
