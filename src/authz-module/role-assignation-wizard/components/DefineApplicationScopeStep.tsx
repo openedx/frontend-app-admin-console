@@ -10,8 +10,7 @@ import ScopeFilterBar from './ScopeFilterBar';
 import ScopeList from './ScopeList';
 import messages from '@src/authz-module/role-assignation-wizard/messages';
 import baseMessages from '@src/authz-module/messages';
-import { ERROR_TOAST_MAP, useToastManager } from '@src/components/ToastManager/ToastManagerContext';
-import { getHttpErrorStatus } from '@src/data/utils';
+import { formatErrorMessage } from '@src/components/ToastManager/ToastManagerContext';
 
 // Label of the scope type the scopes are filtered by.
 const SCOPE_TYPE_LABELS: Partial<Record<string, MessageDescriptor>> = {
@@ -61,12 +60,6 @@ const DefineApplicationScopeStep = ({
     orgAggregateScopeItems,
   } = useScopeListData({ scopeType: scopeType ?? undefined, search: debouncedSearch, orgs: selectedOrgs });
 
-  /** Same status-to-copy mapping the toasts use, so the wording stays consistent. */
-  const { Bold, Br } = useToastManager();
-  const scopesErrorStatus = getHttpErrorStatus(queryState.error);
-  const { messageId: scopesErrorMessageId } = (
-    scopesErrorStatus !== undefined && ERROR_TOAST_MAP[scopesErrorStatus]
-  ) || ERROR_TOAST_MAP.DEFAULT;
   // A failed later page keeps the loaded ones, so only that page is asked for again.
   const retryScopes = () => (queryState.isFetchNextPageError ? queryState.fetchNextPage() : queryState.refetch());
   // Without the first page there is no list to show: only the alert, not orgs or an empty state.
@@ -127,7 +120,8 @@ const DefineApplicationScopeStep = ({
             </Button>,
           ]}
         >
-          {intl.formatMessage(baseMessages[scopesErrorMessageId], { Bold, Br })}
+          {/* Same status-to-copy mapping the toasts use, so the wording stays consistent. */}
+          {formatErrorMessage(intl, queryState.error)}
         </Alert>
       )}
 
