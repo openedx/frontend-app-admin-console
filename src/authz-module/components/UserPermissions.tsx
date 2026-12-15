@@ -4,7 +4,7 @@ import {
 } from '@src/authz-module/constants';
 import { useAuthzCatalog } from '@src/authz-module/catalog';
 import type { CategoryPermissions } from '@src/authz-module/catalog';
-import { buildPermissionMatrix } from '@src/authz-module/roles-permissions';
+import { buildPermissionMatrix } from '@src/authz-module/roles-management';
 import RenderPermissionColumn from './RenderPermissionColumn';
 import RenderPermissionInline from './RenderPermissionInline';
 import RenderAdminRole from './RenderAdminRole';

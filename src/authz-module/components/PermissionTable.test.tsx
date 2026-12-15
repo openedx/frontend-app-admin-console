@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {
   buildCatalogCategory, buildCatalogPermission, buildCatalogRole,
 } from '@src/authz-module/catalog/testUtils';
-import type { MatrixCategory } from '@src/authz-module/roles-permissions';
+import type { MatrixCategory } from '@src/authz-module/roles-management';
 import { renderWrapper } from '@src/testUtils';
 import PermissionTable from './PermissionTable';
 

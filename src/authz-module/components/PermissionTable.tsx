@@ -4,7 +4,7 @@ import { Check, Close } from '@openedx/paragon/icons';
 import { Card, Icon } from '@openedx/paragon';
 import { CatalogIcon } from '@src/authz-module/catalog';
 import type { Role } from '@src/authz-module/catalog';
-import type { MatrixCategory } from '@src/authz-module/roles-permissions';
+import type { MatrixCategory } from '@src/authz-module/roles-management';
 import { useScrollEdges } from '@src/authz-module/hooks/useScrollEdges';
 import CategoryTooltip from './CategoryTooltip';
 import messages from './messages';

@@ -8,7 +8,7 @@ import AddRoleButton from '@src/authz-module/components/AddRoleButton';
 import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermissions';
 import { CustomErrors } from '@src/constants';
 import LoadingPage from '@src/components/LoadingPage';
-import { RolesPermissionsTable, CreateCustomRole, RoleComparison } from '@src/authz-module/roles-permissions';
+import { RolesPermissionsTable, CreateCustomRole, RoleComparison } from '@src/authz-module/roles-management';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
 
 import messages from './messages';
