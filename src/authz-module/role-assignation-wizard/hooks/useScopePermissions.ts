@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { usePermissions } from '@openedx/frontend-base';
 import {
   getOrgAggregateScopeKey, getPlatformAggregateScopeKey, MANAGE_TEAM_ACTIONS,
@@ -43,21 +43,34 @@ const useScopePermissions = ({
     .filter((scope) => permissions[scope] === true)
     .join('\n');
 
-  const hasPlatformPermission = !!scopeType
-    && permissions[getPlatformAggregateScopeKey(scopeType)] === true;
+  // The query is keyed by the orgs, so a new org (from a later page or the orgs list) starts a
+  // new check with no answer. Until it answers, keep the last answer for the same scope type,
+  // so the list already shown does not drop back to loading. Updated during render, the
+  // pattern React documents for state derived from a previous render.
+  const [lastAnswer, setLastAnswer] = useState<{ scopeType: string; allowedScopesKey: string } | null>(null);
+  if (scopeType && !permissions.isLoading
+    && (lastAnswer?.scopeType !== scopeType || lastAnswer.allowedScopesKey !== allowedScopesKey)) {
+    setLastAnswer({ scopeType, allowedScopesKey });
+  }
+  const hasLastAnswer = !!scopeType && lastAnswer?.scopeType === scopeType;
+  const isLoading = permissions.isLoading && !hasLastAnswer;
+  const answeredScopesKey = hasLastAnswer ? lastAnswer.allowedScopesKey : '';
 
-  const orgHasPermission = useMemo(() => {
-    const allowedScopes = new Set(allowedScopesKey.split('\n'));
+  const { hasPlatformPermission, orgHasPermission } = useMemo(() => {
+    const allowedScopes = new Set(answeredScopesKey.split('\n'));
     const result: Record<string, boolean> = {};
     if (scopeType) {
       orderedOrgs.forEach((org) => {
         result[org] = allowedScopes.has(getOrgAggregateScopeKey(scopeType, org));
       });
     }
-    return result;
-  }, [orderedOrgs, scopeType, allowedScopesKey]);
+    return {
+      hasPlatformPermission: !!scopeType && allowedScopes.has(getPlatformAggregateScopeKey(scopeType)),
+      orgHasPermission: result,
+    };
+  }, [orderedOrgs, scopeType, answeredScopesKey]);
 
-  return { hasPlatformPermission, orgHasPermission, isLoading: permissions.isLoading };
+  return { hasPlatformPermission, orgHasPermission, isLoading };
 };
 
 export default useScopePermissions;

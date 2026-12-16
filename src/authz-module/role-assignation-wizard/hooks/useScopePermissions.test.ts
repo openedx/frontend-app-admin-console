@@ -143,6 +143,52 @@ describe('useScopePermissions', () => {
     });
   });
 
+  describe('when the orgs change after an answer', () => {
+    it('keeps the last answer while the new orgs are being checked', () => {
+      mockUsePermissions.mockReturnValue(allowScopes({ 'course-v1:*': true, 'course-v1:MIT+*': true }));
+      const { result, rerender } = renderHook((orderedOrgs: string[]) => useScopePermissions({
+        scopeType: SCOPE_TYPES.COURSE,
+        orderedOrgs,
+      }), { initialProps: ['MIT'] });
+
+      mockUsePermissions.mockReturnValue({ isLoading: true });
+      rerender(['HarvardX', 'MIT']);
+
+      expect(result.current.isLoading).toBe(false);
+      expect(result.current.hasPlatformPermission).toBe(true);
+      expect(result.current.orgHasPermission).toEqual({ HarvardX: false, MIT: true });
+    });
+
+    it('uses the new answer once the new orgs are checked', () => {
+      mockUsePermissions.mockReturnValue(allowScopes({ 'course-v1:MIT+*': true }));
+      const { result, rerender } = renderHook((orderedOrgs: string[]) => useScopePermissions({
+        scopeType: SCOPE_TYPES.COURSE,
+        orderedOrgs,
+      }), { initialProps: ['MIT'] });
+
+      mockUsePermissions.mockReturnValue({ isLoading: true });
+      rerender(['HarvardX', 'MIT']);
+      mockUsePermissions.mockReturnValue(allowScopes({ 'course-v1:HarvardX+*': true, 'course-v1:MIT+*': true }));
+      rerender(['HarvardX', 'MIT']);
+
+      expect(result.current.orgHasPermission).toEqual({ HarvardX: true, MIT: true });
+    });
+
+    it('is loading again when the scope type changes', () => {
+      mockUsePermissions.mockReturnValue(allowScopes({ 'course-v1:MIT+*': true }));
+      const { result, rerender } = renderHook((scopeType: string) => useScopePermissions({
+        scopeType,
+        orderedOrgs: ['MIT'],
+      }), { initialProps: SCOPE_TYPES.COURSE });
+
+      mockUsePermissions.mockReturnValue({ isLoading: true });
+      rerender(SCOPE_TYPES.LIBRARY);
+
+      expect(result.current.isLoading).toBe(true);
+      expect(result.current.orgHasPermission).toEqual({ MIT: false });
+    });
+  });
+
   describe('permission request construction', () => {
     it('uses MANAGE_COURSE_TEAM action with the platform-wide and per-org course scopes', () => {
       renderHook(() => useScopePermissions({
