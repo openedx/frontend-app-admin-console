@@ -2,7 +2,8 @@ import {
   useCallback,
   useContext, useEffect, useMemo, useState,
 } from 'react';
-import { SiteContext, useIntl, usePermissions } from '@openedx/frontend-base';
+import { SiteContext, useIntl } from '@openedx/frontend-base';
+import { useAllowedScopes } from '@src/authz-module/hooks/useAllowedScopes';
 import { DataTable } from '@openedx/paragon';
 import TableFooter from '@src/authz-module/components/TableFooter/TableFooter';
 import {
@@ -81,20 +82,13 @@ const AuditUserPage = () => {
     [...new Set(userAssignments.map(({ scope }) => scope))]
       .map((scope) => [scope, getScopeManageActionPermission(scope)]),
   ), [userAssignments]);
-  // Authz checks are always enabled in the admin console.
-  const managePermissions = usePermissions(deletePermissions, true);
-  // Joined because `usePermissions` returns a new object on every render, and a string keeps the
-  // rows below stable while the answer does not change.
-  const manageableScopesKey = Object.keys(deletePermissions)
-    .filter((scope) => managePermissions[scope] === true)
-    .join('\n');
+  const { allowedScopes: manageableScopes } = useAllowedScopes(deletePermissions);
   const rowsWithPermissions = useMemo(() => {
-    const manageableScopes = new Set(manageableScopesKey.split('\n'));
     return userAssignments.map((assignment) => ({
       ...assignment,
       canManageScope: manageableScopes.has(assignment.scope),
     }));
-  }, [userAssignments, manageableScopesKey]);
+  }, [userAssignments, manageableScopes]);
 
   const fetchData = useMemo(() => handleTableFetch, [handleTableFetch]);
 

@@ -3,7 +3,8 @@ import {
 } from 'react';
 import debounce from 'lodash.debounce';
 import { useParams } from 'react-router-dom';
-import { useIntl, usePermissions } from '@openedx/frontend-base';
+import { useIntl } from '@openedx/frontend-base';
+import { useAllowedScopes } from '@src/authz-module/hooks/useAllowedScopes';
 import { DataTable, TextFilter } from '@openedx/paragon';
 import TableControlBar from '@src/authz-module/components/TableControlBar/TableControlBar';
 import TableFooter from '@src/authz-module/components/TableFooter/TableFooter';
@@ -65,20 +66,13 @@ const RoleMembersTable = ({ scopeTypes, onDelete }: RoleMembersTableProps) => {
     [...new Set(assignments.map(({ scope }) => scope))]
       .map((scope) => [scope, getScopeManageActionPermission(scope)]),
   ), [assignments]);
-  // Authz checks are always enabled in the admin console.
-  const managePermissions = usePermissions(deletePermissions, true);
-  // Joined because `usePermissions` returns a new object on every render, and a string keeps the
-  // rows below stable while the answer does not change.
-  const manageableScopesKey = Object.keys(deletePermissions)
-    .filter((scope) => managePermissions[scope] === true)
-    .join('\n');
+  const { allowedScopes: manageableScopes } = useAllowedScopes(deletePermissions);
   const rowsWithPermissions: RoleAssignmentWithPermissions[] = useMemo(() => {
-    const manageableScopes = new Set(manageableScopesKey.split('\n'));
     return assignments.map((assignment) => ({
       ...assignment,
       canManageScope: manageableScopes.has(assignment.scope),
     }));
-  }, [assignments, manageableScopesKey]);
+  }, [assignments, manageableScopes]);
 
   const pageCount = Math.ceil(count / TABLE_DEFAULT_PAGE_SIZE);
 

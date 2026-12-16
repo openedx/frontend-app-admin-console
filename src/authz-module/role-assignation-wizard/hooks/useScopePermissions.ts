@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { permissionsQueryKeys, usePermissions } from '@openedx/frontend-base';
+import { permissionsQueryKeys } from '@openedx/frontend-base';
+import { useAllowedScopes } from '@src/authz-module/hooks/useAllowedScopes';
 import {
   getOrgAggregateScopeKey, getPlatformAggregateScopeKey, MANAGE_TEAM_ACTIONS,
 } from '@src/authz-module/constants';
@@ -19,6 +20,9 @@ interface UseScopePermissionsResult {
   error: unknown;
   retry: () => void;
 }
+
+// Stable, so the memo below doesn't recompute while there is no answer yet.
+const NO_SCOPES: ReadonlySet<string> = new Set();
 
 const useScopePermissions = ({
   scopeType,
@@ -40,32 +44,26 @@ const useScopePermissions = ({
     return Object.fromEntries(scopes.map((scope) => [scope, { action, scope }]));
   }, [orderedOrgs, scopeType]);
 
-  // Authz checks are always enabled in the admin console.
-  const permissions = usePermissions(permissionsQuery, true);
+  const permissions = useAllowedScopes(permissionsQuery);
   const queryClient = useQueryClient();
   // `usePermissions` has no refetch, so a retry invalidates the query it reads.
   const retry = () => queryClient.invalidateQueries({ queryKey: permissionsQueryKeys.validate(permissionsQuery) });
-  // Joined because `usePermissions` returns a new object on every render, and a string keeps the
-  // org map below stable while the answer does not change.
-  const allowedScopesKey = Object.keys(permissionsQuery)
-    .filter((scope) => permissions[scope] === true)
-    .join('\n');
 
   // The query is keyed by the orgs, so a new org (from a later page or the orgs list) starts a
   // new check with no answer. Until it answers, keep the last answer for the same scope type,
   // so the list already shown does not drop back to loading. Updated during render, the
   // pattern React documents for state derived from a previous render.
-  const [lastAnswer, setLastAnswer] = useState<{ scopeType: string; allowedScopesKey: string } | null>(null);
+  // `allowedScopes` keeps its identity while the answer is the same, so it is compared directly.
+  const [lastAnswer, setLastAnswer] = useState<{ scopeType: string; allowedScopes: ReadonlySet<string> } | null>(null);
   if (scopeType && !permissions.isLoading
-    && (lastAnswer?.scopeType !== scopeType || lastAnswer.allowedScopesKey !== allowedScopesKey)) {
-    setLastAnswer({ scopeType, allowedScopesKey });
+    && (lastAnswer?.scopeType !== scopeType || lastAnswer.allowedScopes !== permissions.allowedScopes)) {
+    setLastAnswer({ scopeType, allowedScopes: permissions.allowedScopes });
   }
   const hasLastAnswer = !!scopeType && lastAnswer?.scopeType === scopeType;
   const isLoading = permissions.isLoading && !hasLastAnswer;
-  const answeredScopesKey = hasLastAnswer ? lastAnswer.allowedScopesKey : '';
+  const allowedScopes = hasLastAnswer ? lastAnswer.allowedScopes : NO_SCOPES;
 
   const { hasPlatformPermission, orgHasPermission } = useMemo(() => {
-    const allowedScopes = new Set(answeredScopesKey.split('\n'));
     const result: Record<string, boolean> = {};
     if (scopeType) {
       orderedOrgs.forEach((org) => {
@@ -76,7 +74,7 @@ const useScopePermissions = ({
       hasPlatformPermission: !!scopeType && allowedScopes.has(getPlatformAggregateScopeKey(scopeType)),
       orgHasPermission: result,
     };
-  }, [orderedOrgs, scopeType, answeredScopesKey]);
+  }, [orderedOrgs, scopeType, allowedScopes]);
 
   return {
     hasPlatformPermission,
