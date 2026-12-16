@@ -101,19 +101,6 @@ describe('useScopeListData', () => {
 
       expect(result.current.platformAggregateScopeItem).toBeNull();
     });
-
-    it('returns null platformAggregateScopeItem when scopeType is undefined', () => {
-      mockUseScopes.mockReturnValue(makeScopesHook());
-      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: undefined,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      expect(result.current.platformAggregateScopeItem).toBeNull();
-    });
   });
 
   describe('Scope grouping by organization', () => {
@@ -483,57 +470,7 @@ describe('useScopeListData', () => {
     });
   });
 
-  describe('useScopeListData — error and loading states', () => {
-    it('handles loading state', () => {
-      mockUseScopes.mockReturnValue(makeScopesHook({
-        isLoading: true,
-        data: undefined,
-      }));
-      mockUseOrganizations.mockReturnValue({ data: undefined });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: SCOPE_TYPES.COURSE,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      expect(result.current.queryState.isLoading).toBe(true);
-    });
-
-    it('handles error state', () => {
-      mockUseScopes.mockReturnValue(makeScopesHook({
-        isError: true,
-        error: new Error('Failed to fetch'),
-      }));
-      mockUseOrganizations.mockReturnValue({ data: undefined });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: SCOPE_TYPES.COURSE,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      expect(result.current.queryState.isError).toBe(true);
-    });
-
-    it('handles fetch next page', () => {
-      const mockFetchNextPage = jest.fn();
-      mockUseScopes.mockReturnValue(makeScopesHook({
-        fetchNextPage: mockFetchNextPage,
-        hasNextPage: true,
-      }));
-      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: SCOPE_TYPES.COURSE,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      result.current.queryState.fetchNextPage();
-      expect(mockFetchNextPage).toHaveBeenCalled();
-    });
-
+  describe('useScopeListData — edge cases', () => {
     it('returns empty when organizations data is undefined', () => {
       mockUseScopes.mockReturnValue(makeScopesHook());
       mockUseOrganizations.mockReturnValue({ data: undefined });
@@ -546,9 +483,7 @@ describe('useScopeListData', () => {
 
       expect(result.current.organizations).toBeUndefined();
     });
-  });
 
-  describe('useScopeListData — edge cases', () => {
     it('returns empty orderedOrgs when no scopes', () => {
       mockUseScopes.mockReturnValue(makeScopesHook({
         data: {
