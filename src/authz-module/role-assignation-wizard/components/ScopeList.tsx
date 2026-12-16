@@ -16,7 +16,7 @@ interface ScopeListQueryState {
 
 interface ScopeListProps {
   orderedOrgs: string[];
-  scopesByOrg: Record<string, Scope[]>;
+  scopesByOrg: Partial<Record<string, Scope[]>>;
   organizations: Org[] | undefined;
   selectedScopes: Set<string>;
   onScopeToggle: (scopeId: string) => void;
@@ -54,7 +54,8 @@ const ScopeList = ({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+    // isLoading: the load-more element only renders once loading ends, so it is observed then.
+  }, [isLoading, hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
 
   return (
     <div className="scope-list border rounded p-3 bg-light-100 overflow-auto">

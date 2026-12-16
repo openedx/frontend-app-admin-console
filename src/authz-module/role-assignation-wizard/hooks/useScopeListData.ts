@@ -15,13 +15,6 @@ interface UseScopeListDataParams {
   orgs: string[];
 }
 
-const groupByOrg = (acc: Record<string, Scope[]>, scope: Scope): Record<string, Scope[]> => {
-  const orgSlug = scope.org!.shortName;
-  if (!acc[orgSlug]) acc[orgSlug] = [];
-  acc[orgSlug].push(scope);
-  return acc;
-};
-
 const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) => {
   const intl = useIntl();
   const {
@@ -31,6 +24,9 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     isFetchingNextPage,
     isLoading,
     isError,
+    isFetchNextPageError,
+    error,
+    refetch,
   } = useScopes({
     scopeType,
     search: search || undefined,
@@ -41,7 +37,7 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
   const { data: orgsData } = useOrgs();
   const organizations = orgsData?.results;
 
-  const { isCourseEnabled, isOrgAuthoringEnabled } = useCourseAuthoringFlag();
+  const { isCourseEnabled, isOrgAuthoringEnabled, isLoading: isLoadingFlags } = useCourseAuthoringFlag();
 
   const { allScopes, totalCount } = useMemo(
     () => {
@@ -61,9 +57,7 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
   );
 
   const scopesByOrg = useMemo(
-    () => allScopes
-      .filter((s: Scope) => !!s.org)
-      .reduce<Record<string, Scope[]>>(groupByOrg, {}),
+    () => Object.groupBy(allScopes.filter((scope) => !!scope.org), (scope) => scope.org!.shortName),
     [allScopes],
   );
 
@@ -78,7 +72,14 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     return [...orgSlugs].sort();
   }, [scopesByOrg, organizations, orgs]);
 
-  const { hasPlatformPermission, orgHasPermission } = useScopePermissions({ scopeType, orderedOrgs });
+  const {
+    hasPlatformPermission,
+    orgHasPermission,
+    isLoading: isLoadingPermissions,
+    isError: isPermissionsError,
+    error: permissionsError,
+    retry: retryPermissions,
+  } = useScopePermissions({ scopeType, orderedOrgs });
 
   const aggregateDescription = scopeType === SCOPE_TYPES.COURSE
     ? intl.formatMessage(messages['wizard.step2.scope.aggregate.description.course'])
@@ -136,10 +137,25 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     allScopes,
     totalCount,
     queryState: {
-      isLoading, isFetchingNextPage, hasNextPage, isError, fetchNextPage,
+      // The platform and org aggregates wait on the permission check, so the list does too.
+      // Course scopes wait on the authoring flags too: until they load every course is hidden.
+      isLoading: isLoading || isLoadingPermissions || (scopeType === SCOPE_TYPES.COURSE && isLoadingFlags),
+      isFetchingNextPage,
+      hasNextPage,
+      isError,
+      isFetchNextPageError,
+      error,
+      fetchNextPage,
+      refetch,
     },
     platformAggregateScopeItem,
     orgAggregateScopeItems,
+    // Kept apart from `queryState`: a failed check hides only the aggregates, not the list.
+    permissionCheck: {
+      isError: isPermissionsError,
+      error: permissionsError,
+      retry: retryPermissions,
+    },
   };
 };
 

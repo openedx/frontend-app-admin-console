@@ -1,14 +1,6 @@
-import { PermissionValidationRequest, PermissionValidationResponse } from '@src/types';
 import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 import { getApiUrl } from './utils';
 import { UserAccount } from './types';
-
-export const validateUserPermissions = async (
-  validations: PermissionValidationRequest[],
-): Promise<PermissionValidationResponse[]> => {
-  const { data } = await getAuthenticatedHttpClient().post(getApiUrl('/api/authz/v1/permissions/validate/me'), validations);
-  return data;
-};
 
 export const getUserAccount = async (username?: string): Promise<UserAccount> => {
   const url = new URL(getApiUrl(`/api/user/v1/accounts/${username}`));

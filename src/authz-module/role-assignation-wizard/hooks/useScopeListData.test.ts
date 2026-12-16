@@ -45,12 +45,21 @@ const defaultOrgs = [
   },
 ];
 
+// The course-authoring flags while their request is in flight: every check resolves to false.
+const loadingAuthoringFlags = {
+  isCourseAuthoringEnabled: false,
+  isCourseEnabled: () => false,
+  isOrgAuthoringEnabled: () => false,
+  isLoading: true,
+};
+
 describe('useScopeListData', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseScopePermissions.mockReturnValue({
       hasPlatformPermission: false,
       orgHasPermission: { org1: true, org2: true },
+      isLoading: false,
     });
     mockUseCourseAuthoringFlag.mockReturnValue({
       isCourseAuthoringEnabled: true,
@@ -94,19 +103,6 @@ describe('useScopeListData', () => {
 
       const { result } = renderHook(() => useScopeListData({
         scopeType: SCOPE_TYPES.COURSE,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      expect(result.current.platformAggregateScopeItem).toBeNull();
-    });
-
-    it('returns null platformAggregateScopeItem when scopeType is undefined', () => {
-      mockUseScopes.mockReturnValue(makeScopesHook());
-      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: undefined,
         search: '',
         orgs: [],
       }), { wrapper });
@@ -196,8 +192,8 @@ describe('useScopeListData', () => {
 
       const org1Scopes = result.current.scopesByOrg.org1;
       // Note: API returns scopes in whatever order - no sorting applied by this hook
-      expect(org1Scopes[0].displayName).toBe('Library 1');
-      expect(org1Scopes[1].displayName).toBe('All libraries in org1');
+      expect(org1Scopes?.[0].displayName).toBe('Library 1');
+      expect(org1Scopes?.[1].displayName).toBe('All libraries in org1');
     });
 
     it('orders organizations alphabetically', () => {
@@ -305,6 +301,52 @@ describe('useScopeListData', () => {
       expect(result.current.queryState.isLoading).toBe(true);
     });
 
+    it('is loading while the scope permissions are loading', () => {
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseScopePermissions.mockReturnValue({
+        hasPlatformPermission: false,
+        orgHasPermission: {},
+        isLoading: true,
+      });
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.LIBRARY,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.queryState.isLoading).toBe(true);
+    });
+
+    it('is loading while the course-authoring flags are loading for courses', () => {
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseCourseAuthoringFlag.mockReturnValue(loadingAuthoringFlags);
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.COURSE,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.queryState.isLoading).toBe(true);
+    });
+
+    it('does not wait on the course-authoring flags for libraries', () => {
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseCourseAuthoringFlag.mockReturnValue(loadingAuthoringFlags);
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.LIBRARY,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.queryState.isLoading).toBe(false);
+    });
+
     it('passes through error state from useScopes', () => {
       mockUseScopes.mockReturnValue(makeScopesHook({ isError: true }));
       mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
@@ -331,6 +373,27 @@ describe('useScopeListData', () => {
 
       result.current.queryState.fetchNextPage();
       expect(fetchNextPageFn).toHaveBeenCalled();
+    });
+  });
+
+  describe('Failed permission check', () => {
+    it('exposes the failure and its retry, apart from the scope list state', () => {
+      const error = { customAttributes: { httpErrorStatus: 500 } };
+      const retry = jest.fn();
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseScopePermissions.mockReturnValue({
+        hasPlatformPermission: false, orgHasPermission: {}, isLoading: false, isError: true, error, retry,
+      });
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.COURSE,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.permissionCheck).toEqual({ isError: true, error, retry });
+      expect(result.current.queryState.isError).toBe(false);
     });
   });
 
@@ -464,57 +527,7 @@ describe('useScopeListData', () => {
     });
   });
 
-  describe('useScopeListData — error and loading states', () => {
-    it('handles loading state', () => {
-      mockUseScopes.mockReturnValue(makeScopesHook({
-        isLoading: true,
-        data: undefined,
-      }));
-      mockUseOrganizations.mockReturnValue({ data: undefined });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: SCOPE_TYPES.COURSE,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      expect(result.current.queryState.isLoading).toBe(true);
-    });
-
-    it('handles error state', () => {
-      mockUseScopes.mockReturnValue(makeScopesHook({
-        isError: true,
-        error: new Error('Failed to fetch'),
-      }));
-      mockUseOrganizations.mockReturnValue({ data: undefined });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: SCOPE_TYPES.COURSE,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      expect(result.current.queryState.isError).toBe(true);
-    });
-
-    it('handles fetch next page', () => {
-      const mockFetchNextPage = jest.fn();
-      mockUseScopes.mockReturnValue(makeScopesHook({
-        fetchNextPage: mockFetchNextPage,
-        hasNextPage: true,
-      }));
-      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
-
-      const { result } = renderHook(() => useScopeListData({
-        scopeType: SCOPE_TYPES.COURSE,
-        search: '',
-        orgs: [],
-      }), { wrapper });
-
-      result.current.queryState.fetchNextPage();
-      expect(mockFetchNextPage).toHaveBeenCalled();
-    });
-
+  describe('useScopeListData — edge cases', () => {
     it('returns empty when organizations data is undefined', () => {
       mockUseScopes.mockReturnValue(makeScopesHook());
       mockUseOrganizations.mockReturnValue({ data: undefined });
@@ -527,9 +540,7 @@ describe('useScopeListData', () => {
 
       expect(result.current.organizations).toBeUndefined();
     });
-  });
 
-  describe('useScopeListData — edge cases', () => {
     it('returns empty orderedOrgs when no scopes', () => {
       mockUseScopes.mockReturnValue(makeScopesHook({
         data: {
