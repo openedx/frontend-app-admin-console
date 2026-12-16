@@ -16,7 +16,7 @@ interface ScopeListQueryState {
 
 interface ScopeListProps {
   orderedOrgs: string[];
-  scopesByOrg: Record<string, Scope[]>;
+  scopesByOrg: Partial<Record<string, Scope[]>>;
   organizations: Org[] | undefined;
   selectedScopes: Set<string>;
   onScopeToggle: (scopeId: string) => void;

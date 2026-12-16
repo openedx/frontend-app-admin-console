@@ -15,13 +15,6 @@ interface UseScopeListDataParams {
   orgs: string[];
 }
 
-const groupByOrg = (acc: Record<string, Scope[]>, scope: Scope): Record<string, Scope[]> => {
-  const orgSlug = scope.org!.shortName;
-  if (!acc[orgSlug]) acc[orgSlug] = [];
-  acc[orgSlug].push(scope);
-  return acc;
-};
-
 const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) => {
   const intl = useIntl();
   const {
@@ -64,9 +57,7 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
   );
 
   const scopesByOrg = useMemo(
-    () => allScopes
-      .filter((s: Scope) => !!s.org)
-      .reduce<Record<string, Scope[]>>(groupByOrg, {}),
+    () => Object.groupBy(allScopes.filter((scope) => !!scope.org), (scope) => scope.org!.shortName),
     [allScopes],
   );
 

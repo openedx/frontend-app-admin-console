@@ -184,8 +184,8 @@ describe('useScopeListData', () => {
 
       const org1Scopes = result.current.scopesByOrg.org1;
       // Note: API returns scopes in whatever order - no sorting applied by this hook
-      expect(org1Scopes[0].displayName).toBe('Library 1');
-      expect(org1Scopes[1].displayName).toBe('All libraries in org1');
+      expect(org1Scopes?.[0].displayName).toBe('Library 1');
+      expect(org1Scopes?.[1].displayName).toBe('All libraries in org1');
     });
 
     it('orders organizations alphabetically', () => {
