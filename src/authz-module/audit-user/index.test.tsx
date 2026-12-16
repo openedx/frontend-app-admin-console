@@ -10,6 +10,7 @@ import { ToastManagerProvider } from '@src/components/ToastManager/ToastManagerC
 import { useUserAccount } from '@src/data/hooks';
 import { useUserAssignedRoles } from '@src/authz-module/data/hooks';
 import { mockAuthzCatalog } from '@src/authz-module/catalog/testUtils';
+import { MANAGE_TEAM_ACTIONS, SCOPE_TYPES } from '@src/authz-module/constants';
 import AuditUserPage from './index';
 
 jest.mock('@openedx/frontend-base', () => ({
@@ -710,6 +711,10 @@ describe('AuditUserPage', () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: /delete role action/i })).toBeDisabled();
       });
+      // The mock ignores the query values, so pin that the course is checked for managing its team.
+      expect(usePermissions).toHaveBeenCalledWith(expect.objectContaining({
+        [courseScope]: { action: MANAGE_TEAM_ACTIONS[SCOPE_TYPES.COURSE], scope: courseScope },
+      }), true);
     });
 
     it('keeps the delete action disabled while the manage permission is being checked', async () => {
