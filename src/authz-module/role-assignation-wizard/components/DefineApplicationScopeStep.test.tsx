@@ -538,6 +538,41 @@ describe('DefineApplicationScopeStep', () => {
     });
   });
 
+  describe('Failed permission check', () => {
+    const serverError = { customAttributes: { httpErrorStatus: 500 } };
+    const library = { externalKey: 'lib:org1:lib1', displayName: 'Library One', org: { id: 1, name: 'org1', shortName: 'org1' } };
+
+    it('shows the server error alert and keeps the scopes selectable', async () => {
+      const retry = jest.fn();
+      (useScopes as jest.Mock).mockReturnValue(makeScopesHook({
+        data: { pages: [{ results: [library], count: 1, next: null, previous: null }] },
+      }));
+      (useScopePermissions as jest.Mock).mockReturnValue({
+        hasPlatformPermission: false, orgHasPermission: {}, isLoading: false, isError: true, error: serverError, retry,
+      });
+      renderComponent();
+
+      expect(screen.getByRole('alert')).toHaveTextContent("We're experiencing technical difficulties.");
+      expect(screen.getByLabelText('Library One')).toBeInTheDocument();
+      expect(screen.queryByText(/All libraries/)).not.toBeInTheDocument();
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows only the scope list alert when the list failed too', () => {
+      (useScopes as jest.Mock).mockReturnValue(makeScopesHook({
+        data: undefined, isError: true, error: serverError, refetch: jest.fn(),
+      }));
+      (useScopePermissions as jest.Mock).mockReturnValue({
+        hasPlatformPermission: false, orgHasPermission: {}, isLoading: false, isError: true, error: serverError, retry: jest.fn(),
+      });
+      renderComponent();
+
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+    });
+  });
+
   describe('Reported assignment failures', () => {
     const errors = ['alice already has this role in lib:org1/lib1'];
 

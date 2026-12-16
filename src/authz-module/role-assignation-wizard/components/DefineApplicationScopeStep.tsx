@@ -58,6 +58,7 @@ const DefineApplicationScopeStep = ({
     queryState,
     platformAggregateScopeItem,
     orgAggregateScopeItems,
+    permissionCheck,
   } = useScopeListData({ scopeType: scopeType ?? undefined, search: debouncedSearch, orgs: selectedOrgs });
 
   // A failed later page keeps the loaded ones, so only that page is asked for again.
@@ -122,6 +123,23 @@ const DefineApplicationScopeStep = ({
         >
           {/* Same status-to-copy mapping the toasts use, so the wording stays consistent. */}
           {formatErrorMessage(intl, queryState.error)}
+        </Alert>
+      )}
+
+      {/* The "All …" options stay hidden while their check fails; the scopes stay selectable.
+          A scope list failure already shows its own alert, so this one waits for the list. */}
+      {permissionCheck.isError && !queryState.isError && (
+        <Alert
+          variant="danger"
+          icon={ErrorIcon}
+          className="mb-4"
+          actions={[
+            <Button key="retry" onClick={permissionCheck.retry}>
+              {intl.formatMessage(baseMessages['authz.team.toast.retry.label'])}
+            </Button>,
+          ]}
+        >
+          {formatErrorMessage(intl, permissionCheck.error)}
         </Alert>
       )}
 

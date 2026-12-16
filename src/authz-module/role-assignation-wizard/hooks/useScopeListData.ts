@@ -73,7 +73,12 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
   }, [scopesByOrg, organizations, orgs]);
 
   const {
-    hasPlatformPermission, orgHasPermission, isLoading: isLoadingPermissions,
+    hasPlatformPermission,
+    orgHasPermission,
+    isLoading: isLoadingPermissions,
+    isError: isPermissionsError,
+    error: permissionsError,
+    retry: retryPermissions,
   } = useScopePermissions({ scopeType, orderedOrgs });
 
   const aggregateDescription = scopeType === SCOPE_TYPES.COURSE
@@ -145,6 +150,12 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     },
     platformAggregateScopeItem,
     orgAggregateScopeItems,
+    // Kept apart from `queryState`: a failed check hides only the aggregates, not the list.
+    permissionCheck: {
+      isError: isPermissionsError,
+      error: permissionsError,
+      retry: retryPermissions,
+    },
   };
 };
 

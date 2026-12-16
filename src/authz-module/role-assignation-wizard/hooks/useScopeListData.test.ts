@@ -376,6 +376,27 @@ describe('useScopeListData', () => {
     });
   });
 
+  describe('Failed permission check', () => {
+    it('exposes the failure and its retry, apart from the scope list state', () => {
+      const error = { customAttributes: { httpErrorStatus: 500 } };
+      const retry = jest.fn();
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseScopePermissions.mockReturnValue({
+        hasPlatformPermission: false, orgHasPermission: {}, isLoading: false, isError: true, error, retry,
+      });
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.COURSE,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.permissionCheck).toEqual({ isError: true, error, retry });
+      expect(result.current.queryState.isError).toBe(false);
+    });
+  });
+
   describe('Query parameters', () => {
     it('passes scopeType to useScopes', () => {
       mockUseScopes.mockReturnValue(makeScopesHook());

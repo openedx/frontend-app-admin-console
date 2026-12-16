@@ -1,5 +1,7 @@
 import { renderHook } from '@testing-library/react';
-import { usePermissions } from '@openedx/frontend-base';
+import { QueryClient } from '@tanstack/react-query';
+import { permissionsQueryKeys, usePermissions } from '@openedx/frontend-base';
+import { createQueryClientWrapper } from '@src/testUtils';
 import { MANAGE_TEAM_ACTIONS, SCOPE_TYPES } from '@src/authz-module/constants';
 import useScopePermissions from './useScopePermissions';
 
@@ -12,6 +14,8 @@ const mockUsePermissions = usePermissions as jest.Mock;
 
 // The answer `usePermissions` gives once loaded: a boolean under each requested scope.
 const allowScopes = (answers: Record<string, boolean>) => ({ isLoading: false, ...answers });
+
+const wrapper = createQueryClientWrapper();
 
 describe('useScopePermissions', () => {
   beforeEach(() => {
@@ -29,7 +33,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT'],
-      }));
+      }), { wrapper });
 
       expect(result.current.hasPlatformPermission).toBe(true);
     });
@@ -43,7 +47,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT'],
-      }));
+      }), { wrapper });
 
       expect(result.current.hasPlatformPermission).toBe(false);
     });
@@ -52,7 +56,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: undefined,
         orderedOrgs: ['MIT'],
-      }));
+      }), { wrapper });
 
       expect(result.current.hasPlatformPermission).toBe(false);
     });
@@ -63,7 +67,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: [],
-      }));
+      }), { wrapper });
 
       expect(result.current.orgHasPermission).toEqual({});
     });
@@ -78,7 +82,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT', 'HarvardX'],
-      }));
+      }), { wrapper });
 
       expect(result.current.orgHasPermission).toEqual({ MIT: true, HarvardX: false });
     });
@@ -93,7 +97,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.LIBRARY,
         orderedOrgs: ['MIT', 'HarvardX'],
-      }));
+      }), { wrapper });
 
       expect(result.current.orgHasPermission).toEqual({ MIT: false, HarvardX: true });
     });
@@ -104,7 +108,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT'],
-      }));
+      }), { wrapper });
 
       expect(result.current.orgHasPermission).toEqual({ MIT: false });
     });
@@ -115,7 +119,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT', 'HarvardX'],
-      }));
+      }), { wrapper });
 
       expect(result.current.orgHasPermission).toEqual({ MIT: false, HarvardX: false });
     });
@@ -128,7 +132,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT'],
-      }));
+      }), { wrapper });
 
       expect(result.current.isLoading).toBe(true);
     });
@@ -137,7 +141,7 @@ describe('useScopePermissions', () => {
       const { result } = renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT'],
-      }));
+      }), { wrapper });
 
       expect(result.current.isLoading).toBe(false);
     });
@@ -149,7 +153,7 @@ describe('useScopePermissions', () => {
       const { result, rerender } = renderHook((orderedOrgs: string[]) => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs,
-      }), { initialProps: ['MIT'] });
+      }), { initialProps: ['MIT'], wrapper });
 
       mockUsePermissions.mockReturnValue({ isLoading: true });
       rerender(['HarvardX', 'MIT']);
@@ -164,7 +168,7 @@ describe('useScopePermissions', () => {
       const { result, rerender } = renderHook((orderedOrgs: string[]) => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs,
-      }), { initialProps: ['MIT'] });
+      }), { initialProps: ['MIT'], wrapper });
 
       mockUsePermissions.mockReturnValue({ isLoading: true });
       rerender(['HarvardX', 'MIT']);
@@ -179,7 +183,7 @@ describe('useScopePermissions', () => {
       const { result, rerender } = renderHook((scopeType: string) => useScopePermissions({
         scopeType,
         orderedOrgs: ['MIT'],
-      }), { initialProps: SCOPE_TYPES.COURSE });
+      }), { initialProps: SCOPE_TYPES.COURSE, wrapper });
 
       mockUsePermissions.mockReturnValue({ isLoading: true });
       rerender(SCOPE_TYPES.LIBRARY);
@@ -189,12 +193,63 @@ describe('useScopePermissions', () => {
     });
   });
 
+  describe('when the check fails', () => {
+    const serverError = { customAttributes: { httpErrorStatus: 500 } };
+
+    it('reports the failure and hides every aggregate', () => {
+      mockUsePermissions.mockReturnValue({ isLoading: false, isError: true, error: serverError });
+
+      const { result } = renderHook(() => useScopePermissions({
+        scopeType: SCOPE_TYPES.COURSE,
+        orderedOrgs: ['MIT'],
+      }), { wrapper });
+
+      expect(result.current).toMatchObject({
+        isLoading: false,
+        isError: true,
+        error: serverError,
+        hasPlatformPermission: false,
+        orgHasPermission: { MIT: false },
+      });
+    });
+
+    it('hides the aggregates it had allowed when a recheck fails', () => {
+      mockUsePermissions.mockReturnValue(allowScopes({ 'course-v1:*': true, 'course-v1:MIT+*': true }));
+      const { result, rerender } = renderHook((orderedOrgs: string[]) => useScopePermissions({
+        scopeType: SCOPE_TYPES.COURSE,
+        orderedOrgs,
+      }), { initialProps: ['MIT'], wrapper });
+
+      mockUsePermissions.mockReturnValue({ isLoading: false, isError: true, error: serverError });
+      rerender(['HarvardX', 'MIT']);
+
+      expect(result.current.isError).toBe(true);
+      expect(result.current.hasPlatformPermission).toBe(false);
+      expect(result.current.orgHasPermission).toEqual({ HarvardX: false, MIT: false });
+    });
+
+    it('asks for the same check again on retry', () => {
+      const queryClient = new QueryClient();
+      const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
+      mockUsePermissions.mockReturnValue({ isLoading: false, isError: true, error: serverError });
+      const { result } = renderHook(() => useScopePermissions({
+        scopeType: SCOPE_TYPES.COURSE,
+        orderedOrgs: ['MIT'],
+      }), { wrapper: createQueryClientWrapper(queryClient) });
+
+      result.current.retry();
+
+      const [query] = mockUsePermissions.mock.calls[0];
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: permissionsQueryKeys.validate(query) });
+    });
+  });
+
   describe('permission request construction', () => {
     it('uses MANAGE_COURSE_TEAM action with the platform-wide and per-org course scopes', () => {
       renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: ['MIT', 'HarvardX'],
-      }));
+      }), { wrapper });
 
       expect(mockUsePermissions).toHaveBeenCalledWith({
         'course-v1:*': { action: MANAGE_TEAM_ACTIONS[SCOPE_TYPES.COURSE], scope: 'course-v1:*' },
@@ -207,7 +262,7 @@ describe('useScopePermissions', () => {
       renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.LIBRARY,
         orderedOrgs: ['MIT', 'HarvardX'],
-      }));
+      }), { wrapper });
 
       expect(mockUsePermissions).toHaveBeenCalledWith({
         'lib:*': { action: MANAGE_TEAM_ACTIONS[SCOPE_TYPES.LIBRARY], scope: 'lib:*' },
@@ -220,7 +275,7 @@ describe('useScopePermissions', () => {
       renderHook(() => useScopePermissions({
         scopeType: SCOPE_TYPES.COURSE,
         orderedOrgs: [],
-      }));
+      }), { wrapper });
 
       expect(mockUsePermissions).toHaveBeenCalledWith({
         'course-v1:*': { action: MANAGE_TEAM_ACTIONS[SCOPE_TYPES.COURSE], scope: 'course-v1:*' },
@@ -231,7 +286,7 @@ describe('useScopePermissions', () => {
       renderHook(() => useScopePermissions({
         scopeType: undefined,
         orderedOrgs: ['MIT'],
-      }));
+      }), { wrapper });
 
       expect(mockUsePermissions).toHaveBeenCalledWith({}, true);
     });

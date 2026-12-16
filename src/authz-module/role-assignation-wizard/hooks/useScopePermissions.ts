@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { usePermissions } from '@openedx/frontend-base';
+import { useQueryClient } from '@tanstack/react-query';
+import { permissionsQueryKeys, usePermissions } from '@openedx/frontend-base';
 import {
   getOrgAggregateScopeKey, getPlatformAggregateScopeKey, MANAGE_TEAM_ACTIONS,
 } from '@src/authz-module/constants';
@@ -13,6 +14,10 @@ interface UseScopePermissionsResult {
   hasPlatformPermission: boolean;
   orgHasPermission: Record<string, boolean>;
   isLoading: boolean;
+  /** The check failed: every aggregate stays hidden (fail closed) until a retry passes. */
+  isError: boolean;
+  error: unknown;
+  retry: () => void;
 }
 
 const useScopePermissions = ({
@@ -37,6 +42,9 @@ const useScopePermissions = ({
 
   // Authz checks are always enabled in the admin console.
   const permissions = usePermissions(permissionsQuery, true);
+  const queryClient = useQueryClient();
+  // `usePermissions` has no refetch, so a retry invalidates the query it reads.
+  const retry = () => queryClient.invalidateQueries({ queryKey: permissionsQueryKeys.validate(permissionsQuery) });
   // Joined because `usePermissions` returns a new object on every render, and a string keeps the
   // org map below stable while the answer does not change.
   const allowedScopesKey = Object.keys(permissionsQuery)
@@ -70,7 +78,14 @@ const useScopePermissions = ({
     };
   }, [orderedOrgs, scopeType, answeredScopesKey]);
 
-  return { hasPlatformPermission, orgHasPermission, isLoading };
+  return {
+    hasPlatformPermission,
+    orgHasPermission,
+    isLoading,
+    isError: permissions.isError,
+    error: permissions.error,
+    retry,
+  };
 };
 
 export default useScopePermissions;
