@@ -37,7 +37,7 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
   const { data: orgsData } = useOrgs();
   const organizations = orgsData?.results;
 
-  const { isCourseEnabled, isOrgAuthoringEnabled } = useCourseAuthoringFlag();
+  const { isCourseEnabled, isOrgAuthoringEnabled, isLoading: isLoadingFlags } = useCourseAuthoringFlag();
 
   const { allScopes, totalCount } = useMemo(
     () => {
@@ -133,7 +133,8 @@ const useScopeListData = ({ scopeType, search, orgs }: UseScopeListDataParams) =
     totalCount,
     queryState: {
       // The platform and org aggregates wait on the permission check, so the list does too.
-      isLoading: isLoading || isLoadingPermissions,
+      // Course scopes wait on the authoring flags too: until they load every course is hidden.
+      isLoading: isLoading || isLoadingPermissions || (scopeType === SCOPE_TYPES.COURSE && isLoadingFlags),
       isFetchingNextPage,
       hasNextPage,
       isError,

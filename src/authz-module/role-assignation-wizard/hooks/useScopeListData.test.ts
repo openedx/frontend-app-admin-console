@@ -45,6 +45,14 @@ const defaultOrgs = [
   },
 ];
 
+// The course-authoring flags while their request is in flight: every check resolves to false.
+const loadingAuthoringFlags = {
+  isCourseAuthoringEnabled: false,
+  isCourseEnabled: () => false,
+  isOrgAuthoringEnabled: () => false,
+  isLoading: true,
+};
+
 describe('useScopeListData', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -309,6 +317,34 @@ describe('useScopeListData', () => {
       }), { wrapper });
 
       expect(result.current.queryState.isLoading).toBe(true);
+    });
+
+    it('is loading while the course-authoring flags are loading for courses', () => {
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseCourseAuthoringFlag.mockReturnValue(loadingAuthoringFlags);
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.COURSE,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.queryState.isLoading).toBe(true);
+    });
+
+    it('does not wait on the course-authoring flags for libraries', () => {
+      mockUseScopes.mockReturnValue(makeScopesHook());
+      mockUseOrganizations.mockReturnValue({ data: { results: defaultOrgs } });
+      mockUseCourseAuthoringFlag.mockReturnValue(loadingAuthoringFlags);
+
+      const { result } = renderHook(() => useScopeListData({
+        scopeType: SCOPE_TYPES.LIBRARY,
+        search: '',
+        orgs: [],
+      }), { wrapper });
+
+      expect(result.current.queryState.isLoading).toBe(false);
     });
 
     it('passes through error state from useScopes', () => {
