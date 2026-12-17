@@ -84,6 +84,27 @@ export interface GetScopesResponse {
   previous: string | null;
   results: Scope[];
 }
+export interface RoleOption {
+  role: string;
+  displayName: string;
+  definitionKind: 'static' | 'user_defined';
+  scopeTypes: string[];
+}
+
+export interface GetRoleOptionsResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: RoleOption[];
+}
+
+export interface GetRoleOptionsParams {
+  scopeTypes?: string[];
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export interface ValidateUsersRequest {
   users: string[];
 }
@@ -284,6 +305,20 @@ export const getScopes = async (params: GetScopesParams): Promise<GetScopesRespo
   if (params.scopeType) url.searchParams.set('scope_type', params.scopeType);
   if (params.orgs?.length) url.searchParams.set('orgs', params.orgs.join(','));
   if (params.managementPermissionOnly) url.searchParams.set('management_permission_only', 'true');
+  url.searchParams.set('page', (params.page ?? 1).toString());
+  url.searchParams.set('page_size', (params.pageSize ?? 10).toString());
+  const { data } = await getAuthenticatedHttpClient().get(url);
+  return camelCaseObject(data);
+};
+
+/**
+ * Lists the roles that can be picked in a filter, with only the fields needed to pick one.
+ * Without `scopeTypes`, the backend defaults to the scope types the user can view.
+ */
+export const getRoleOptions = async (params: GetRoleOptionsParams): Promise<GetRoleOptionsResponse> => {
+  const url = new URL(getApiUrl('/api/authz/v1/role-options/'));
+  if (params.search) url.searchParams.set('search', params.search);
+  if (params.scopeTypes?.length) url.searchParams.set('scope_types', params.scopeTypes.join(','));
   url.searchParams.set('page', (params.page ?? 1).toString());
   url.searchParams.set('page_size', (params.pageSize ?? 10).toString());
   const { data } = await getAuthenticatedHttpClient().get(url);

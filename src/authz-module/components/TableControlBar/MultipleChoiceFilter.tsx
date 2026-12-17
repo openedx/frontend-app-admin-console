@@ -11,6 +11,7 @@ import { validateSizeFormControl } from '@src/authz-module/utils';
 const MultipleChoiceFilter = ({
   filterButtonText,
   filterChoices,
+  totalCount,
   filterValue,
   setFilter,
   isGrouped = false,
@@ -94,7 +95,7 @@ const MultipleChoiceFilter = ({
             </Alert>
           ) : (
             <span className="small text-info-700 mt-2">
-              {formatMessage(messages['authz.table.controlbar.filters.items.showing'], { current: filterChoices.length, total: filterChoices.length })}
+              {formatMessage(messages['authz.table.controlbar.filters.items.showing'], { current: filterChoices.length, total: totalCount ?? filterChoices.length })}
             </span>
           )}
           {!isGrouped ? filterChoices.map(({

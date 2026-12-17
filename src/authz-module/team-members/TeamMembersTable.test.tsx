@@ -160,6 +160,7 @@ jest.mock('@src/authz-module/data/hooks', () => ({
   useTeamMembersAssignments: jest.fn(),
   useOrgs: jest.fn(),
   useScopes: jest.fn(),
+  useRoleOptions: jest.fn(() => ({ data: { pages: [] }, isError: false })),
 }));
 
 const mockApiResponses = (

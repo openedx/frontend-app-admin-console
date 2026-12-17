@@ -12,6 +12,7 @@ import {
   useRoleAssignments,
   useOrgs,
   useScopes,
+  useRoleOptions,
   useUserAssignedRoles,
   useValidateUsers,
   useValidateRoleName,
@@ -1072,4 +1073,68 @@ describe('useDeleteRole', () => {
     expect(result.current.error).toBe(error);
     expect(invalidate).toHaveBeenCalled();
   });
+});
+
+describe('useRoleOptions', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  const makeResponse = (next: string | null = null) => ({
+    results: [{
+      role: 'library_admin', displayName: 'Library Admin', definitionKind: 'static', scopeTypes: ['lib'],
+    }],
+    count: 1,
+    next,
+    previous: null,
+  });
+
+  it('returns pages data and passes the params to the request', async () => {
+    const get = jest.fn().mockResolvedValue({ data: makeResponse() });
+    mockHttpClient().mockReturnValue({ get });
+    const { result } = renderHook(
+      () => useRoleOptions({ search: 'admin', scopeTypes: ['lib'], pageSize: 5 }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.pages[0].results[0].displayName).toBe('Library Admin');
+    const calledUrl = get.mock.calls[0][0] as URL;
+    expect(calledUrl.searchParams.get('search')).toBe('admin');
+    expect(calledUrl.searchParams.get('scope_types')).toBe('lib');
+    expect(calledUrl.searchParams.get('page_size')).toBe('5');
+  });
+
+  it('requests the default scope types when called without params', async () => {
+    const get = jest.fn().mockResolvedValue({ data: makeResponse() });
+    mockHttpClient().mockReturnValue({ get });
+    const { result } = renderHook(() => useRoleOptions(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect((get.mock.calls[0][0] as URL).searchParams.has('scope_types')).toBe(false);
+  });
+
+  it('sends no request when disabled', () => {
+    const get = jest.fn();
+    mockHttpClient().mockReturnValue({ get });
+    renderHook(() => useRoleOptions({}, false), { wrapper: createWrapper() });
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('has a next page when next has a page param', async () => {
+    mockHttpClient().mockReturnValue({
+      get: jest.fn().mockResolvedValue({ data: makeResponse('http://localhost:8000/api/authz/v1/role-options/?page=2') }),
+    });
+    const { result } = renderHook(() => useRoleOptions({}), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.hasNextPage).toBe(true);
+  });
+
+  it.each([null, 'not-a-valid-url', 'http://localhost:8000/api/authz/v1/role-options/'])(
+    'has no next page when next is %s',
+    async (next) => {
+      mockHttpClient().mockReturnValue({ get: jest.fn().mockResolvedValue({ data: makeResponse(next) }) });
+      const { result } = renderHook(() => useRoleOptions({}), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.hasNextPage).toBe(false);
+    },
+  );
 });

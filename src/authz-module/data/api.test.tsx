@@ -6,6 +6,7 @@ import {
   revokeUserRoles,
   getOrgs,
   getScopes,
+  getRoleOptions,
   getCourseAuthoringFlagStates,
   getRoleAssignments,
   validateRoleName,
@@ -406,6 +407,44 @@ describe('API functions', () => {
       );
       expect(result.available).toBe(false);
       expect(result.reason).toBe('taken');
+    });
+  });
+
+  describe('getRoleOptions', () => {
+    it('sends search, scope types and pagination, and camel-cases the response', async () => {
+      const get = jest.fn().mockResolvedValue({
+        data: {
+          count: 1,
+          next: null,
+          previous: null,
+          results: [{
+            role: 'library_admin', display_name: 'Library Admin', definition_kind: 'static', scope_types: ['lib'],
+          }],
+        },
+      });
+      mockHttpClient().mockReturnValue({ get });
+      const result = await getRoleOptions({
+        search: 'admin', scopeTypes: ['course-v1', 'lib'], page: 2, pageSize: 5,
+      });
+      const calledUrl = get.mock.calls[0][0] as URL;
+      expect(calledUrl.pathname).toBe('/api/authz/v1/role-options/');
+      expect(calledUrl.searchParams.get('search')).toBe('admin');
+      expect(calledUrl.searchParams.get('scope_types')).toBe('course-v1,lib');
+      expect(calledUrl.searchParams.get('page')).toBe('2');
+      expect(calledUrl.searchParams.get('page_size')).toBe('5');
+      expect(result.results[0].displayName).toBe('Library Admin');
+      expect(result.results[0].scopeTypes).toEqual(['lib']);
+    });
+
+    it('omits search and scope types when not given', async () => {
+      const get = jest.fn().mockResolvedValue({ data: { count: 0, next: null, previous: null, results: [] } });
+      mockHttpClient().mockReturnValue({ get });
+      await getRoleOptions({});
+      const calledUrl = get.mock.calls[0][0] as URL;
+      expect(calledUrl.searchParams.has('search')).toBe(false);
+      expect(calledUrl.searchParams.has('scope_types')).toBe(false);
+      expect(calledUrl.searchParams.get('page')).toBe('1');
+      expect(calledUrl.searchParams.get('page_size')).toBe('10');
     });
   });
 });

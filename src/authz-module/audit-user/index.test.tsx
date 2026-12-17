@@ -66,6 +66,7 @@ jest.mock('@src/authz-module/data/hooks', () => ({
     isPending: false,
   }),
   useUserAssignedRoles: jest.fn(),
+  useRoleOptions: () => ({ data: { pages: [] }, isError: false }),
 }));
 
 const mockUser = {

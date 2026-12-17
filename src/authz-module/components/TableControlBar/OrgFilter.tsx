@@ -42,6 +42,7 @@ const OrgFilter = ({
     <MultipleChoiceFilter
       filterButtonText={filterButtonText}
       filterChoices={filterChoices}
+      totalCount={orgsData.count}
       filterValue={filterValue}
       setFilter={setFilter}
       isSearchable
