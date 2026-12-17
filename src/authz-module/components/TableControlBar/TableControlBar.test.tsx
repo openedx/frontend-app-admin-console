@@ -54,6 +54,16 @@ jest.mock('@src/authz-module/data/hooks', () => ({
     },
   }),
   useScopes: () => ({ data: { results: [] } }),
+  useRoleOptions: () => ({
+    data: {
+      pages: [{
+        results: [{
+          role: 'course_admin', displayName: 'Course Admin', definitionKind: 'static', scopeTypes: ['course-v1'],
+        }],
+      }],
+    },
+    isError: false,
+  }),
 }));
 
 // ScopesFilter and OrgFilter read the view-team permissions to decide what to show.

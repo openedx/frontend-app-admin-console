@@ -9,6 +9,7 @@ export interface FilterChoice {
 export interface MultipleChoiceFilterProps {
   filterButtonText: string;
   filterChoices: FilterChoice[];
+  totalCount?: number;
   filterValue: string[] | undefined;
   setFilter: (value: string[], newItem: FilterChoice) => void;
   isGrouped?: boolean;

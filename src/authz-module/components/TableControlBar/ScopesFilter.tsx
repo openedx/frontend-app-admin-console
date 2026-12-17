@@ -65,6 +65,7 @@ const ScopesFilter = ({
     <MultipleChoiceFilter
       filterButtonText={filterButtonText}
       filterChoices={filterChoices}
+      totalCount={scopesData?.pages?.[0]?.count}
       filterValue={filterValue}
       setFilter={setFilter}
       isSearchable

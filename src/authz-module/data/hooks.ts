@@ -11,6 +11,7 @@ import {
   RevokeUserRolesRequest, getUserAssignedRoles, GetUserAssignmentsResponse,
   validateUsers, ValidateUsersRequest, GetScopesParams, validateRoleName,
   getCourseAuthoringFlagStates, CourseAuthoringFlagStates,
+  getRoleOptions, GetRoleOptionsParams, GetRoleOptionsResponse,
   getRoleAssignments, GetRoleAssignmentsResponse, deleteRole, DeleteRoleRequest, getRole,
 } from './api';
 
@@ -21,6 +22,8 @@ const authzQueryKeys = {
   roleAssignments: (role: string, querySettings?: QuerySettings) => [...authzQueryKeys.all, 'roleAssignments', role, querySettings] as const,
   orgs: (search?: string, page?: number, pageSize?: number) => [...authzQueryKeys.all, 'organizations', search, page, pageSize] as const,
   scopes: (params?: Omit<GetScopesParams, 'page'>) => [...authzQueryKeys.all, 'scopes', params] as const,
+  // Nested under the catalog key so `invalidateAuthzCatalog` also refreshes it when a role changes.
+  roleOptions: (params?: Omit<GetRoleOptionsParams, 'page'>) => [...authzQueryKeys.all, 'catalog', 'roleOptions', params] as const,
   userRoles: (username?: string, querySettings?: QuerySettings) => [...authzQueryKeys.all, 'userRoles', username, querySettings] as const,
   courseAuthoringFlagStates: () => [...authzQueryKeys.all, 'courseAuthoringFlagStates'] as const,
 };
@@ -289,4 +292,39 @@ export const useCourseAuthoringFlagStates = () => useQuery<CourseAuthoringFlagSt
   staleTime: 1000 * 60 * 30,
   refetchOnWindowFocus: false,
   retry: false,
+});
+
+/**
+ * React Query infinite hook to fetch the roles that can be picked in the roles filter, one page
+ * at a time and searchable by display name. Call `fetchNextPage` to load more results.
+ *
+ * @param params - Optional `search`, `scopeTypes` (defaults to the ones the user can view) and `pageSize`.
+ * @param enabled - When false, no request is sent. Defaults to true.
+ * @returns An `InfiniteQueryResult` whose `data.pages` contains the accumulated `GetRoleOptionsResponse` pages.
+ *
+ * @example
+ * ```tsx
+ * const { data } = useRoleOptions({ search: 'admin', scopeTypes: [SCOPE_TYPES.LIBRARY] });
+ * const roles = data?.pages.flatMap((p) => p.results) ?? [];
+ * ```
+ */
+export const useRoleOptions = (
+  params: Omit<GetRoleOptionsParams, 'page'> = {},
+  enabled = true,
+) => useInfiniteQuery<GetRoleOptionsResponse, Error>({
+  enabled,
+  queryKey: authzQueryKeys.roleOptions(params),
+  queryFn: ({ pageParam }) => getRoleOptions({ ...params, page: pageParam as number }),
+  getNextPageParam: (lastPage) => {
+    if (!lastPage.next) return undefined;
+    try {
+      const page = new URL(lastPage.next).searchParams.get('page');
+      return page ? parseInt(page, 10) : undefined;
+    } catch {
+      return undefined;
+    }
+  },
+  initialPageParam: 1,
+  staleTime: 1000 * 60 * 5,
+  refetchOnWindowFocus: false,
 });

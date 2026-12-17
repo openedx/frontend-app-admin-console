@@ -47,6 +47,20 @@ describe('MultipleChoiceFilter', () => {
     expect(screen.getByText('Option 2')).toBeInTheDocument();
   });
 
+  it('shows the loaded options as the total when no total count is given', async () => {
+    const user = userEvent.setup();
+    renderWrapper(<MultipleChoiceFilter {...defaultProps} />);
+    await user.click(screen.getByText('Test Filter'));
+    expect(screen.getByText('Showing 2 of 2.')).toBeInTheDocument();
+  });
+
+  it('shows the total count of the server when only the first page is loaded', async () => {
+    const user = userEvent.setup();
+    renderWrapper(<MultipleChoiceFilter {...defaultProps} totalCount={12} />);
+    await user.click(screen.getByText('Test Filter'));
+    expect(screen.getByText('Showing 2 of 12.')).toBeInTheDocument();
+  });
+
   it('handles disabled state', () => {
     renderWrapper(<MultipleChoiceFilter {...defaultProps} disabled />);
     expect(screen.getByText('Test Filter')).toBeInTheDocument();
