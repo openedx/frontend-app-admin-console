@@ -14,7 +14,7 @@ import { CreateCustomRoleWizard } from './create-role';
 import LastUpdatedCell from './components/LastUpdatedCell';
 import MembersCell from './components/MembersCell';
 import PermissionsGrantedCell from './components/PermissionsGrantedCell';
-import ResourceTypeCell from './components/ResourceTypeCell';
+import ScopeTypeCell from './components/ScopeTypeCell';
 import RoleActionsCell from './components/RoleActionsCell';
 import RoleNameCell from './components/RoleNameCell';
 import RolesTableControlBar from './components/RolesTableControlBar';
@@ -37,7 +37,7 @@ const EMPTY_ROLES: GetAuthzCatalogResponse = {
 /**
  * Lists the roles of the scope types the user can view, one page at a time from
  * `GET /api/authz/v1/roles/` (ADR 0028), so no role copy lives in the client. Search, the
- * resource type filter, sorting and pagination all run on the server, following the team
+ * scope type filter, sorting and pagination all run on the server, following the team
  * members table: the table runs in manual mode, and `useRolesQuerySettings` turns its state into
  * the request. The complete catalog that other screens rely on stays in `useAuthzCatalog`.
  */
@@ -130,10 +130,10 @@ const RolesPermissionsTable = () => {
             Cell: RoleNameCell,
           },
           {
-            id: ROLES_TABLE_COLUMNS.RESOURCE_TYPE,
-            Header: formatMessage(messages['authz.roles.table.column.resource.type.title']),
+            id: ROLES_TABLE_COLUMNS.SCOPE_TYPE,
+            Header: formatMessage(messages['authz.roles.table.column.scope.type.title']),
             accessor: 'scopeTypes',
-            Cell: ResourceTypeCell,
+            Cell: ScopeTypeCell,
           },
           {
             id: ROLES_TABLE_COLUMNS.MEMBERS,

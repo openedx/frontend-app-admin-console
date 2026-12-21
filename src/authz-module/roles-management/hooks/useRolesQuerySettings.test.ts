@@ -29,7 +29,7 @@ describe('useRolesQuerySettings', () => {
 
   it.each([
     ['name', 'display_name'],
-    ['resourceType', 'scope_type'],
+    ['scopeType', 'scope_type'],
     ['members', 'user_count'],
     ['lastUpdated', 'updated_at'],
   ])('sorts the %s column by %s, in both orders', (columnId, sortBy) => {
@@ -66,20 +66,20 @@ describe('useRolesQuerySettings', () => {
     expect(result.current.querySettings.search).toBeNull();
   });
 
-  it('narrows the scope types to the chosen resource types', () => {
+  it('narrows the scope types to the chosen scope types', () => {
     const { result } = renderSettings();
 
     act(() => result.current.handleTableFetch(tableState({
-      filters: [{ id: 'resourceType', value: [SCOPE_TYPES.LIBRARY] }],
+      filters: [{ id: 'scopeType', value: [SCOPE_TYPES.LIBRARY] }],
     })));
 
     expect(result.current.querySettings.scopeTypes).toEqual([SCOPE_TYPES.LIBRARY]);
   });
 
-  it('sends every viewable scope type once the resource type filter is cleared', () => {
+  it('sends every viewable scope type once the scope type filter is cleared', () => {
     const { result } = renderSettings();
     act(() => result.current.handleTableFetch(tableState({
-      filters: [{ id: 'resourceType', value: [SCOPE_TYPES.LIBRARY] }],
+      filters: [{ id: 'scopeType', value: [SCOPE_TYPES.LIBRARY] }],
     })));
 
     act(() => result.current.handleTableFetch(tableState()));
@@ -91,7 +91,7 @@ describe('useRolesQuerySettings', () => {
     const { result } = renderSettings([SCOPE_TYPES.LIBRARY]);
 
     act(() => result.current.handleTableFetch(tableState({
-      filters: [{ id: 'resourceType', value: [SCOPE_TYPES.COURSE] }],
+      filters: [{ id: 'scopeType', value: [SCOPE_TYPES.COURSE] }],
     })));
 
     expect(result.current.querySettings.scopeTypes).toEqual([SCOPE_TYPES.LIBRARY]);
@@ -101,7 +101,7 @@ describe('useRolesQuerySettings', () => {
     const { result } = renderSettings();
 
     act(() => result.current.handleTableFetch(tableState({
-      filters: [{ id: 'resourceType', value: [SCOPE_TYPES.LIBRARY, SCOPE_TYPES.COURSE] }],
+      filters: [{ id: 'scopeType', value: [SCOPE_TYPES.LIBRARY, SCOPE_TYPES.COURSE] }],
     })));
 
     expect(result.current.querySettings.scopeTypes).toEqual(ALL_SCOPE_TYPES);
@@ -117,7 +117,7 @@ describe('useRolesQuerySettings', () => {
 
   it.each([
     ['search', { filters: [{ id: 'name', value: 'admin' }] }],
-    ['resource type', { filters: [{ id: 'resourceType', value: [SCOPE_TYPES.LIBRARY] }] }],
+    ['scope type', { filters: [{ id: 'scopeType', value: [SCOPE_TYPES.LIBRARY] }] }],
     ['sort column', { sortBy: [{ id: 'members', desc: false }] }],
     ['sort order', { sortBy: [{ id: 'name', desc: true }] }],
   ])('goes back to the first page when the %s changes', (_, change) => {

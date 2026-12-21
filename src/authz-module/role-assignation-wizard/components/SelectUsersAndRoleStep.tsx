@@ -3,8 +3,7 @@ import {
   Alert, Form, Spinner, Stack,
 } from '@openedx/paragon';
 import { getSiteConfig, useIntl } from '@openedx/frontend-base';
-import type { MessageDescriptor } from '@openedx/frontend-base';
-import { SCOPE_TYPES } from '@src/authz-module/constants';
+import { SCOPE_TYPE_DISPLAY } from '@src/authz-module/catalog';
 import type { ScopeCatalog } from '@src/authz-module/catalog';
 import HighlightedUsersInput from './HighlightedUsersInput';
 import messages from '@src/authz-module/role-assignation-wizard/messages';
@@ -32,12 +31,6 @@ interface SelectUsersAndRoleStepProps {
   /** The selected role can't change, e.g. when assigning from the role's own page. */
   isRoleLocked?: boolean;
 }
-
-// Header of the roles of each scope type.
-const SCOPE_TYPE_LABELS: Partial<Record<string, MessageDescriptor>> = {
-  [SCOPE_TYPES.COURSE]: messages['wizard.step1.roles.contextLabel.course'],
-  [SCOPE_TYPES.LIBRARY]: messages['wizard.step1.roles.contextLabel.library'],
-};
 
 const ADMIN_URL = `${getSiteConfig().lmsBaseUrl}/admin`;
 
@@ -125,7 +118,7 @@ const SelectUsersAndRoleStep = ({
           aria-required
         >
           {visibleRoleGroups.map(({ scopeType, roles }) => {
-            const label = SCOPE_TYPE_LABELS[scopeType];
+            const label = SCOPE_TYPE_DISPLAY[scopeType]?.label;
             const headerId = `${idPrefix}-${scopeType}`;
             return (
               <div key={scopeType} role="group" aria-labelledby={headerId} className="role-group mb-4">

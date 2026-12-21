@@ -1,9 +1,10 @@
 import type { IntlShape, MessageDescriptor } from '@openedx/frontend-base';
 import { Icon } from '@openedx/paragon';
 import { FilterList } from '@openedx/paragon/icons';
+import { SCOPE_TYPE_DISPLAY } from './catalog';
 import { RESOURCE_ICONS } from './components/constants';
 import {
-  getAggregateScopeType, getScopeType, MANAGE_TEAM_ACTIONS, SCOPE_TYPES,
+  getAggregateScopeType, getScopeType, MANAGE_TEAM_ACTIONS,
 } from './constants';
 
 /**
@@ -36,10 +37,10 @@ export const getCellHeader = (columnId: string, columnTitle: string, filtersAppl
 };
 
 /**
- * Picks the course or library icon for a scope from the scope key itself.
+ * Picks the icon of a scope's type from the scope key itself. Unrecognised scopes get the course icon.
  */
 export const getScopeResourceIcon = (scope: string) => (
-  getScopeType(scope) === SCOPE_TYPES.LIBRARY ? RESOURCE_ICONS.LIBRARY : RESOURCE_ICONS.COURSE
+  SCOPE_TYPE_DISPLAY[getScopeType(scope)]?.icon ?? RESOURCE_ICONS.COURSE
 );
 
 /** Unrecognised scopes fall back to the course permission, as `getScopeType` does. */

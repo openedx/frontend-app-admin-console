@@ -3,9 +3,8 @@ import { useIntl } from '@openedx/frontend-base';
 import {
   Alert, Dropdown, Form, Icon, SelectableBox, Spinner, Stack,
 } from '@openedx/paragon';
-import { isCustomRole } from '@src/authz-module/catalog';
+import { isCustomRole, SCOPE_TYPE_DISPLAY } from '@src/authz-module/catalog';
 import type { Role, ScopeCatalog } from '@src/authz-module/catalog';
-import { RESOURCE_TYPE_DISPLAY } from '@src/authz-module/roles-management/constants';
 import { MAX_ROLE_NAME_LENGTH, START_FROM } from './customRoleDraft';
 import type { CustomRoleDraft, StartFrom } from './customRoleDraft';
 import messages from './messages';
@@ -14,7 +13,7 @@ import type { NameCheckError } from './customRoleDraft';
 interface NameAndResourceStepProps {
   draft: CustomRoleDraft;
   onChange: (changes: Partial<CustomRoleDraft>) => void;
-  // The catalog of each resource type the user can view, in catalog order.
+  // The catalog of each scope type the user can view, in catalog order.
   scopeCatalogs: ScopeCatalog[];
   isLoading: boolean;
   isError: boolean;
@@ -34,9 +33,9 @@ const ARROW_KEY_OFFSETS: Record<string, number> = {
 };
 
 /**
- * First step of the create custom role wizard: the role name, and either the resource type of a
- * role built from scratch or the role to clone. A clone copies the source role's resource type,
- * so the resource type field is swapped for the role picker instead of shown beside it.
+ * First step of the create custom role wizard: the role name, and either the scope type of a
+ * role built from scratch or the role to clone. A clone copies the source role's scope type,
+ * so the scope type field is swapped for the role picker instead of shown beside it.
  */
 const NameAndResourceStep = ({
   draft, onChange, scopeCatalogs, isLoading, isError, showErrors, isNameTaken, focusRequest, nameCheckError,
@@ -55,11 +54,11 @@ const NameAndResourceStep = ({
   const [hasNameInteraction, setHasNameInteraction] = useState(false);
 
   const formatScopeType = (scopeType: string) => {
-    const display = RESOURCE_TYPE_DISPLAY[scopeType];
+    const display = SCOPE_TYPE_DISPLAY[scopeType];
     return display ? formatMessage(display.label) : scopeType;
   };
 
-  // Standard roles are listed under their resource type; custom roles go in a group of their own.
+  // Standard roles are listed under their scope type; custom roles go in a group of their own.
   const standardGroups = scopeCatalogs
     .map(({ scopeType, roles }) => ({ scopeType, roles: roles.filter((role) => !isCustomRole(role)) }))
     .filter(({ roles }) => roles.length > 0);
@@ -199,9 +198,9 @@ const NameAndResourceStep = ({
       )}
 
       {!isLoading && !isError && draft.startFrom === START_FROM.SCRATCH && (
-        <Form.Group controlId={`${idPrefix}-resource-type`} className="mb-0">
+        <Form.Group controlId={`${idPrefix}-scope-type`} className="mb-0">
           <Form.Label className="h4 text-primary">
-            {formatMessage(messages['authz.roles.create.wizard.resourceType.label'])}
+            {formatMessage(messages['authz.roles.create.wizard.scopeType.label'])}
           </Form.Label>
           <Form.Control
             as="select"
@@ -214,7 +213,7 @@ const NameAndResourceStep = ({
             ))}
           </Form.Control>
           <Form.Control.Feedback type="default">
-            {formatMessage(messages['authz.roles.create.wizard.resourceType.helper'])}
+            {formatMessage(messages['authz.roles.create.wizard.scopeType.helper'])}
           </Form.Control.Feedback>
         </Form.Group>
       )}
@@ -224,7 +223,7 @@ const NameAndResourceStep = ({
           <p id={sourceRoleLabelId} className="h4 text-primary mb-2">
             {formatMessage(messages['authz.roles.create.wizard.sourceRole.label'])}
           </p>
-          {/* A native select can't nest groups or show icons, which the resource type headers need. */}
+          {/* A native select can't nest groups or show icons, which the scope type headers need. */}
           <Dropdown
             className="create-custom-role-wizard__source-role"
             onSelect={(roleId: string | null) => roleId && onChange({ sourceRole: roleId })}
@@ -254,7 +253,7 @@ const NameAndResourceStep = ({
                     {formatMessage(messages['authz.roles.create.wizard.sourceRole.group.standard'])}
                   </Dropdown.Header>
                   {standardGroups.map(({ scopeType, roles }) => {
-                    const display = RESOURCE_TYPE_DISPLAY[scopeType];
+                    const display = SCOPE_TYPE_DISPLAY[scopeType];
                     return (
                       <div key={scopeType} role="group" aria-label={formatScopeType(scopeType)}>
                         <Dropdown.Header aria-hidden="true" className="d-flex align-items-center text-info-500">

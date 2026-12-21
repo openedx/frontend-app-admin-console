@@ -328,7 +328,7 @@ describe('RolesPermissionsTable', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/admin-console/authz/role/library_reviewer');
     });
 
-    it('shows a pill for each resource type of a role', () => {
+    it('shows a pill for each scope type of a role', () => {
       mockRolesPage({
         data: buildPage({
           count: 1,
@@ -424,7 +424,7 @@ describe('RolesPermissionsTable', () => {
       expect(requestedParams()).toMatchObject({ sortBy: null, order: null });
     });
 
-    it('filters by the chosen resource type, and by every one once the chip is removed', async () => {
+    it('filters by the chosen scope type, and by every one once the chip is removed', async () => {
       renderTable();
 
       await user.click(screen.getByRole('button', { name: /Type of resource/ }));
@@ -444,7 +444,7 @@ describe('RolesPermissionsTable', () => {
       expect(screen.queryByText('Filtered by:')).not.toBeInTheDocument();
     });
 
-    it('offers only the resource types the user can view', async () => {
+    it('offers only the scope types the user can view', async () => {
       mockViewPermissions({ isCourseViewAllowed: false });
       renderTable();
 

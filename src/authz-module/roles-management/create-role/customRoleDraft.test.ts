@@ -17,12 +17,12 @@ describe('getCustomRoleSeed', () => {
     expect(getCustomRoleSeed({ ...EMPTY_CUSTOM_ROLE_DRAFT, name: '  ', scopeType: SCOPE_TYPES.COURSE }, getRole)).toBeNull();
   });
 
-  it('starts a role from scratch with no permissions in the picked resource type', () => {
+  it('starts a role from scratch with no permissions in the picked scope type', () => {
     expect(getCustomRoleSeed({ ...EMPTY_CUSTOM_ROLE_DRAFT, name: 'Designer', scopeType: SCOPE_TYPES.LIBRARY }, getRole))
       .toEqual({ scopeType: SCOPE_TYPES.LIBRARY, permissions: [] });
   });
 
-  it('requires a resource type from scratch', () => {
+  it('requires a scope type from scratch', () => {
     expect(getCustomRoleSeed({ ...EMPTY_CUSTOM_ROLE_DRAFT, name: 'Designer' }, getRole)).toBeNull();
   });
 
@@ -35,8 +35,8 @@ describe('getCustomRoleSeed', () => {
   it.each([
     ['a standard role', 'library_author', SCOPE_TYPES.LIBRARY, ['content_libraries.edit_library_content', 'content_libraries.view_library']],
     ['a custom role', 'technique_auditor', SCOPE_TYPES.COURSE, ['courses.view_course']],
-  ])('copies the resource type and permissions of %s when cloning', (_, sourceRole, scopeType, permissions) => {
-    // The scratch resource type is ignored: a clone keeps the source role's.
+  ])('copies the scope type and permissions of %s when cloning', (_, sourceRole, scopeType, permissions) => {
+    // The scratch scope type is ignored: a clone keeps the source role's.
     expect(getCustomRoleSeed({
       ...EMPTY_CUSTOM_ROLE_DRAFT, name: 'Designer', startFrom: START_FROM.CLONE, scopeType: SCOPE_TYPES.COURSE === scopeType ? SCOPE_TYPES.LIBRARY : SCOPE_TYPES.COURSE, sourceRole,
     }, getRole)).toEqual({ scopeType, permissions });
@@ -54,7 +54,7 @@ describe('buildCreateCustomRoleRequest', () => {
   const coursePermissions = authzCatalog.permissions.filter(({ scopeTypes }) => scopeTypes.includes(SCOPE_TYPES.COURSE));
   const seed = { scopeType: SCOPE_TYPES.COURSE, permissions: [] };
 
-  it('sends the trimmed name and the resource type of the seed', () => {
+  it('sends the trimmed name and the scope type of the seed', () => {
     const draft = { ...EMPTY_CUSTOM_ROLE_DRAFT, name: '  Course designer  ', scopeType: SCOPE_TYPES.LIBRARY };
     expect(buildCreateCustomRoleRequest(draft, seed, new Set(['courses.view_course']), coursePermissions)).toEqual({
       displayName: 'Course designer',
@@ -69,7 +69,7 @@ describe('buildCreateCustomRoleRequest', () => {
       .toBe('Designs course content');
   });
 
-  it('sends the granted permissions of the resource type in catalog order, and nothing else', () => {
+  it('sends the granted permissions of the scope type in catalog order, and nothing else', () => {
     const effective = new Set(['courses.view_course', 'content_libraries.view_library', 'courses.edit_course_content']);
     const request = buildCreateCustomRoleRequest(
       { ...EMPTY_CUSTOM_ROLE_DRAFT, name: 'Designer' },

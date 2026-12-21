@@ -11,7 +11,7 @@ const permissions = [
   buildCatalogPermission('manage_team'),
   buildCatalogPermission('loop_a', { dependsOn: ['loop_b'], allDependsOn: ['loop_a', 'loop_b'] }),
   buildCatalogPermission('loop_b', { dependsOn: ['loop_a'], allDependsOn: ['loop_a', 'loop_b'] }),
-  // Needs a permission of another resource type, which is not in this list.
+  // Needs a permission of another scope type, which is not in this list.
   buildCatalogPermission('share', { dependsOn: ['other.view_org'], allDependsOn: ['other.view_org'] }),
 ];
 

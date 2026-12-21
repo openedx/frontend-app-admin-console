@@ -427,7 +427,7 @@ describe('useCreateCustomRole', () => {
     jest.clearAllMocks();
   });
 
-  it('posts the role with its resource type as a one-item list, and returns it camel-cased', async () => {
+  it('posts the role with its scope type as a one-item list, and returns it camel-cased', async () => {
     const post = jest.fn().mockResolvedValue({ data: createdRole });
     mockHttpClient().mockReturnValue({ post });
     const { result } = renderHook(() => useCreateCustomRole(), { wrapper: createQueryClientWrapper() });

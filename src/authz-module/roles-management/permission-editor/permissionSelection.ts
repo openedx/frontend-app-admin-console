@@ -20,7 +20,7 @@ export interface ResolvedSelection {
  * with nobody to explain why.
  *
  * @param selected - Ids the user chose explicitly.
- * @param permissions - The permissions of the resource type, carrying `allDependsOn`.
+ * @param permissions - The permissions of the scope type, carrying `allDependsOn`.
  */
 export const resolveSelection = (selected: string[], permissions: Permission[]): ResolvedSelection => {
   const byId = new Map(permissions.map((permission) => [permission.id, permission]));

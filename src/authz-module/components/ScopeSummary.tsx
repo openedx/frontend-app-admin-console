@@ -19,7 +19,7 @@ type ScopeSummaryProps = Pick<TeamMemberAssignment, 'scope' | 'scopeDisplayName'
  * this organization") is left to the breakdown, and the organization line is dropped
  * since the scope line already says it.
  *
- * The icons alone tell the resource type and reach, so the summary is one labelled group
+ * The icons alone tell the scope type and reach, so the summary is one labelled group
  * whose label spells them out ("Course Demo Course in the organization OpenedX"). Its
  * visible content is hidden from assistive technology, so it isn't announced twice.
  */

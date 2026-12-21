@@ -1,20 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useIntl } from '@openedx/frontend-base';
-import type { MessageDescriptor } from '@openedx/frontend-base';
 import { Alert } from '@openedx/paragon';
 import { WarningFilled, Error as ErrorIcon } from '@openedx/paragon/icons';
 import type { AssignmentFailure } from '@src/authz-module/role-assignation-wizard/utils';
-import { SCOPE_TYPES } from '@src/authz-module/constants';
+import { SCOPE_TYPE_DISPLAY } from '@src/authz-module/catalog';
 import useScopeListData from '@src/authz-module/role-assignation-wizard/hooks/useScopeListData';
 import ScopeFilterBar from './ScopeFilterBar';
 import ScopeList from './ScopeList';
 import messages from '@src/authz-module/role-assignation-wizard/messages';
-
-// Label of the scope type the scopes are filtered by.
-const SCOPE_TYPE_LABELS: Partial<Record<string, MessageDescriptor>> = {
-  [SCOPE_TYPES.COURSE]: messages['wizard.step2.contextLabel.course'],
-  [SCOPE_TYPES.LIBRARY]: messages['wizard.step2.contextLabel.library'],
-};
 
 interface DefineApplicationScopeStepProps {
   // Scope type of the selected role.
@@ -44,7 +37,7 @@ const DefineApplicationScopeStep = ({
   /** Separates "some of it worked" from "none of it did", which read differently. */
   const hasCompleted = (assignmentFailure?.completedCount ?? 0) > 0;
 
-  const scopeTypeLabelMessage = scopeType ? SCOPE_TYPE_LABELS[scopeType] : undefined;
+  const scopeTypeLabelMessage = scopeType ? SCOPE_TYPE_DISPLAY[scopeType]?.label : undefined;
   const scopeTypeLabel = intl.formatMessage(scopeTypeLabelMessage ?? messages['wizard.step2.contextLabel.default']);
 
   const {

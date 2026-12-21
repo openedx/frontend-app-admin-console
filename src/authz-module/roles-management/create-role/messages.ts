@@ -191,15 +191,15 @@ const messages = defineMessages({
     defaultMessage: 'Start with pre-configured permissions from an existing role.',
     description: 'Description of the option that starts the custom role from an existing role',
   },
-  'authz.roles.create.wizard.resourceType.label': {
-    id: 'authz.roles.create.wizard.resourceType.label',
+  'authz.roles.create.wizard.scopeType.label': {
+    id: 'authz.roles.create.wizard.scopeType.label',
     defaultMessage: 'Resource type',
-    description: 'Label of the custom role resource type field',
+    description: 'Label of the custom role scope type field',
   },
-  'authz.roles.create.wizard.resourceType.helper': {
-    id: 'authz.roles.create.wizard.resourceType.helper',
+  'authz.roles.create.wizard.scopeType.helper': {
+    id: 'authz.roles.create.wizard.scopeType.helper',
     defaultMessage: 'Select the target resource. Custom roles currently apply to a single resource type.',
-    description: 'Helper text of the custom role resource type field',
+    description: 'Helper text of the custom role scope type field',
   },
   'authz.roles.create.wizard.sourceRole.label': {
     id: 'authz.roles.create.wizard.sourceRole.label',

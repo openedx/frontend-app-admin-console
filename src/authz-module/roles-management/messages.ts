@@ -31,10 +31,10 @@ const messages = defineMessages({
     defaultMessage: 'Role',
     description: 'Header of the role name column in the roles table',
   },
-  'authz.roles.table.column.resource.type.title': {
-    id: 'authz.roles.table.column.resource.type.title',
+  'authz.roles.table.column.scope.type.title': {
+    id: 'authz.roles.table.column.scope.type.title',
     defaultMessage: 'Type of resource',
-    description: 'Header of the resource type column in the roles table, also used as the filter button text',
+    description: 'Header of the scope type column in the roles table, also used as the filter button text',
   },
   'authz.roles.table.column.members.title': {
     id: 'authz.roles.table.column.members.title',
@@ -55,16 +55,6 @@ const messages = defineMessages({
     id: 'authz.roles.table.column.actions.title',
     defaultMessage: 'Actions',
     description: 'Header of the actions column in the roles table',
-  },
-  'authz.roles.table.resource.type.courses': {
-    id: 'authz.roles.table.resource.type.courses',
-    defaultMessage: 'Courses',
-    description: 'Label for roles that apply to courses',
-  },
-  'authz.roles.table.resource.type.libraries': {
-    id: 'authz.roles.table.resource.type.libraries',
-    defaultMessage: 'Libraries',
-    description: 'Label for roles that apply to libraries',
   },
   'authz.roles.table.custom.role.label': {
     id: 'authz.roles.table.custom.role.label',
