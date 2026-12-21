@@ -165,16 +165,6 @@ const messages = defineMessages({
     defaultMessage: 'Roles',
     description: 'Heading for the roles selection section in step 1',
   },
-  'wizard.step1.roles.contextLabel.library': {
-    id: 'wizard.step1.roles.contextLabel.library',
-    defaultMessage: 'Libraries',
-    description: 'Label for the library roles group',
-  },
-  'wizard.step1.roles.contextLabel.course': {
-    id: 'wizard.step1.roles.contextLabel.course',
-    defaultMessage: 'Courses',
-    description: 'Label for the course roles group',
-  },
   'wizard.step1.roles.loading': {
     id: 'wizard.step1.roles.loading',
     defaultMessage: 'Loading roles...',
@@ -187,16 +177,6 @@ const messages = defineMessages({
   },
 
   // DefineApplicationScopeStep — context labels
-  'wizard.step2.contextLabel.course': {
-    id: 'wizard.step2.contextLabel.course',
-    defaultMessage: 'Courses',
-    description: 'Scope type label shown in the scope filter bar when the selected role applies to courses',
-  },
-  'wizard.step2.contextLabel.library': {
-    id: 'wizard.step2.contextLabel.library',
-    defaultMessage: 'Libraries',
-    description: 'Scope type label shown in the scope filter bar when the selected role applies to libraries',
-  },
   'wizard.step2.contextLabel.default': {
     id: 'wizard.step2.contextLabel.default',
     defaultMessage: 'Items',

@@ -107,16 +107,6 @@ const messages = defineMessages({
     defaultMessage: 'View',
     description: 'Team members table view action text',
   },
-  'authz.team.members.table.group.courses': {
-    id: 'authz.team.members.table.group.courses',
-    defaultMessage: 'Courses',
-    description: 'Label for the "Courses" group in the team members table filters',
-  },
-  'authz.team.members.table.group.libraries': {
-    id: 'authz.team.members.table.group.libraries',
-    defaultMessage: 'Libraries',
-    description: 'Label for the "Libraries" group in the team members table filters',
-  },
   'authz.table.controlbar.filters.more.results': {
     id: 'authz.table.controlbar.filters.more.results',
     defaultMessage: 'Search to show more',

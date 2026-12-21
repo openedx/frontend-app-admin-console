@@ -1,22 +1,14 @@
-import { ComponentType, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useIntl } from '@openedx/frontend-base';
-import type { MessageDescriptor } from '@openedx/frontend-base';
 import { Person } from '@openedx/paragon/icons';
 import { useCourseAuthoringFlag } from '@src/authz-module/hooks/useCourseAuthoringFlag';
 import { SCOPE_TYPES } from '@src/authz-module/constants';
-import { useAuthzCatalog } from '@src/authz-module/catalog';
-import { RESOURCE_ICONS } from '@src/authz-module/components/constants';
+import { SCOPE_TYPE_DISPLAY, useAuthzCatalog } from '@src/authz-module/catalog';
 import messages from '@src/authz-module/components/messages';
 import MultipleChoiceFilter from './MultipleChoiceFilter';
 import { FilterChoice, MultipleChoiceFilterProps } from './types';
 
 type RolesFilterProps = Omit<MultipleChoiceFilterProps, 'filterChoices' | 'isSearchable' | 'onSearchChange' | 'errorMessage'>;
-
-// Group shown for the roles of each scope type.
-const SCOPE_TYPE_GROUPS: Partial<Record<string, { message: MessageDescriptor; icon: ComponentType }>> = {
-  [SCOPE_TYPES.COURSE]: { message: messages['authz.team.members.table.group.courses'], icon: RESOURCE_ICONS.COURSE },
-  [SCOPE_TYPES.LIBRARY]: { message: messages['authz.team.members.table.group.libraries'], icon: RESOURCE_ICONS.LIBRARY },
-};
 
 const RolesFilter = ({
   filterButtonText, filterValue, setFilter, disabled,
@@ -34,8 +26,8 @@ const RolesFilter = ({
       // Authoring (course) roles also require the course-authoring flag.
       .filter((scopeType) => scopeType !== SCOPE_TYPES.COURSE || isCourseAuthoringEnabled)
       .flatMap((scopeType) => {
-        const group = SCOPE_TYPE_GROUPS[scopeType];
-        const groupName = group ? intl.formatMessage(group.message) : scopeType;
+        const group = SCOPE_TYPE_DISPLAY[scopeType];
+        const groupName = group ? intl.formatMessage(group.label) : scopeType;
         return (getScopeCatalog(scopeType)?.roles ?? []).map((role) => ({
           groupName,
           groupIcon: group?.icon,

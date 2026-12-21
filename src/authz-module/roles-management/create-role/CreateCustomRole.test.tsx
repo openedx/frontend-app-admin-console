@@ -88,15 +88,15 @@ describe('CreateCustomRole', () => {
     await user.paste('a'.repeat(300));
     expect(name).toHaveValue('a'.repeat(255));
   });
-  it('starts from scratch on the first resource type', async () => {
+  it('starts from scratch on the first scope type', async () => {
     await openWizard();
 
     const startFrom = screen.getByRole('radiogroup', { name: 'Start from' });
     expect(within(startFrom).getByRole('radio', { name: /start from scratch/i })).toHaveAttribute('aria-checked', 'true');
     expect(within(startFrom).getByRole('radio', { name: /clone from role/i })).toHaveAttribute('aria-checked', 'false');
-    const resourceType = screen.getByRole('combobox', { name: 'Resource type' });
-    expect(resourceType).toHaveValue(SCOPE_TYPES.COURSE);
-    expect(within(resourceType).getAllByRole('option').map((option) => option.textContent)).toEqual(['Courses', 'Libraries']);
+    const scopeTypeField = screen.getByRole('combobox', { name: 'Resource type' });
+    expect(scopeTypeField).toHaveValue(SCOPE_TYPES.COURSE);
+    expect(within(scopeTypeField).getAllByRole('option').map((option) => option.textContent)).toEqual(['Courses', 'Libraries']);
   });
 
   it('requires a role name before moving on', async () => {
@@ -152,7 +152,7 @@ describe('CreateCustomRole', () => {
       expect(getSubmitButton()).toBeEnabled();
     });
 
-    it('lists only the permissions of the chosen resource type', async () => {
+    it('lists only the permissions of the chosen scope type', async () => {
       const user = await openWizard();
       await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Library designer');
       await user.selectOptions(screen.getByRole('combobox', { name: 'Resource type' }), 'Libraries');
@@ -244,7 +244,7 @@ describe('CreateCustomRole', () => {
       expect(getTotal()).toHaveTextContent('3');
     });
 
-    it('starts over when the resource type changes', async () => {
+    it('starts over when the scope type changes', async () => {
       const user = await openWizard();
       await user.type(screen.getByRole('textbox', { name: 'Role name' }), 'Designer');
       await user.click(getNextButton());
@@ -257,7 +257,7 @@ describe('CreateCustomRole', () => {
     });
   });
 
-  it('swaps the resource type for a grouped role picker when cloning', async () => {
+  it('swaps the scope type for a grouped role picker when cloning', async () => {
     const user = await openWizard();
 
     await user.click(screen.getByRole('radio', { name: /clone from role/i }));
@@ -434,7 +434,7 @@ describe('CreateCustomRole', () => {
 
     const mockPost = (post: jest.Mock) => mockHttpClient().mockReturnValue({ post });
 
-    it('sends the name, the resource type and the granted permissions, then closes with a success toast', async () => {
+    it('sends the name, the scope type and the granted permissions, then closes with a success toast', async () => {
       const post = jest.fn().mockResolvedValue({
         data: { role: 'custom_course_designer', display_name: 'Course designer', scope_types: [SCOPE_TYPES.COURSE] },
       });
@@ -844,7 +844,7 @@ describe('CreateCustomRoleWizard', () => {
     it.each([
       ['a built-in role', 'course_staff', ['courses.edit_course_content', 'courses.view_course']],
       ['a custom role', 'technique_auditor', ['courses.view_course']],
-    ])('creates a copy of %s with only the name, resource type and permissions', async (_, sourceRole, permissions) => {
+    ])('creates a copy of %s with only the name, scope type and permissions', async (_, sourceRole, permissions) => {
       const created = {
         role: 'custom_course_copy', display_name: 'Course copy', scope_types: [SCOPE_TYPES.COURSE],
       };

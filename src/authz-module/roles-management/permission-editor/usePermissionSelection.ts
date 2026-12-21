@@ -11,7 +11,7 @@ import { resolveSelection, setCategorySelection, togglePermission } from './perm
  * and are kept otherwise, so a Back and Next round trip, or an edit of the name, loses nothing.
  *
  * @param initialPermissionIds - What the choices start from, such as the permissions of a cloned role.
- * @param resetKey - Identifies what the choices belong to, such as the resource type and the cloned
+ * @param resetKey - Identifies what the choices belong to, such as the scope type and the cloned
  *   role. A different key discards the choices and starts over from `initialPermissionIds`, since
  *   the old ones may not apply any more. The role detail page changes it to discard edits on Cancel.
  * @param permissions - The permissions the matrix lists, which carry the dependencies.

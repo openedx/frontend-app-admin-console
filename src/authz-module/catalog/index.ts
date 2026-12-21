@@ -3,6 +3,7 @@ export {
 } from './data/hooks';
 export { default as CatalogIcon } from './CatalogIcon';
 export { isCustomRole } from './utils';
+export { SCOPE_TYPE_DISPLAY } from './icons';
 export type {
   CreateCustomRoleRequest, GetAuthzCatalogResponse, RolesQueryParams, RolesSortBy, RolesSortOrder,
   UpdateCustomRoleRequest,

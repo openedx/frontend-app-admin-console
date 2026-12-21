@@ -8,7 +8,7 @@ import {
 import { MoreVert, PersonAdd, Warning } from '@openedx/paragon/icons';
 import LoadingPage from '@src/components/LoadingPage';
 import AuthZLayout from '@src/authz-module/components/AuthZLayout';
-import ResourceTypeTags from '@src/authz-module/components/ResourceTypeTags';
+import ScopeTypeTags from '@src/authz-module/components/ScopeTypeTags';
 import LastUpdatedTime from '@src/authz-module/components/LastUpdatedTime';
 import ConfirmDeletionModal from '@src/authz-module/components/ConfirmDeletionModal';
 import {
@@ -200,7 +200,7 @@ const RoleDetailContent = () => {
       {isCustom && (
         <div className="page-band pb-3 bg-light-100">
           <Stack direction="horizontal" gap={3} className="flex-wrap">
-            <ResourceTypeTags scopeTypes={scopeTypes} />
+            <ScopeTypeTags scopeTypes={scopeTypes} />
             <span className="small text-gray-700">
               {intl.formatMessage(messages['authz.custom.role.last.updated'], {
                 date: <LastUpdatedTime updatedAt={updatedAt} />,

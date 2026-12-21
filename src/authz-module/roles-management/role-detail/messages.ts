@@ -99,7 +99,7 @@ const messages = defineMessages({
   'authz.custom.role.last.updated': {
     id: 'authz.custom.role.last.updated',
     defaultMessage: 'Last updated: {date}',
-    description: 'Date and time a custom role was last updated, shown next to its resource type',
+    description: 'Date and time a custom role was last updated, shown next to its scope type',
   },
   'authz.custom.role.members.changes.warning': {
     id: 'authz.custom.role.members.changes.warning',

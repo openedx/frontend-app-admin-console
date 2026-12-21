@@ -8,16 +8,17 @@ import { Close } from '@openedx/paragon/icons';
 import MultipleChoiceFilter from '@src/authz-module/components/TableControlBar/MultipleChoiceFilter';
 import SearchFilter from '@src/authz-module/components/TableControlBar/SearchFilter';
 import componentMessages from '@src/authz-module/components/messages';
-import { RESOURCE_TYPE_DISPLAY, ROLES_TABLE_COLUMNS } from '@src/authz-module/roles-management/constants';
+import { SCOPE_TYPE_DISPLAY } from '@src/authz-module/catalog';
+import { ROLES_TABLE_COLUMNS } from '@src/authz-module/roles-management/constants';
 import messages from '@src/authz-module/roles-management/messages';
 
 interface RolesTableControlBarProps {
-  // The scope types the user can view, offered as resource type filter choices.
+  // The scope types the user can view, offered as scope type filter choices.
   scopeTypes: string[];
 }
 
 /**
- * Search, resource type filter and applied-filter chips of the roles table. The shared
+ * Search, scope type filter and applied-filter chips of the roles table. The shared
  * TableControlBar builds a "Search by X or Y" placeholder from two text columns, while this
  * table searches a single column with a plain "Search", so it has its own bar.
  *
@@ -31,20 +32,20 @@ const RolesTableControlBar = ({ scopeTypes }: RolesTableControlBarProps) => {
   // @ts-expect-error - Paragon's DataTableContext is not typed
   } = useContext<DataTableContext>(DataTableContext);
   const nameColumn = columns.find((column) => column.id === ROLES_TABLE_COLUMNS.NAME);
-  const resourceTypeColumn = columns.find((column) => column.id === ROLES_TABLE_COLUMNS.RESOURCE_TYPE);
+  const scopeTypeColumn = columns.find((column) => column.id === ROLES_TABLE_COLUMNS.SCOPE_TYPE);
 
-  const getResourceTypeName = (scopeType: string) => {
-    const label = RESOURCE_TYPE_DISPLAY[scopeType]?.label;
+  const getScopeTypeName = (scopeType: string) => {
+    const label = SCOPE_TYPE_DISPLAY[scopeType]?.label;
     return label ? formatMessage(label) : scopeType;
   };
 
-  const resourceTypeChoices = scopeTypes.map((value) => ({ value, displayName: getResourceTypeName(value) }));
+  const scopeTypeChoices = scopeTypes.map((value) => ({ value, displayName: getScopeTypeName(value) }));
 
   // The filter value already keeps selections in click order, so the chips read from it
   // directly instead of mirroring it in state the way TableControlBar does.
-  const appliedResourceTypes: string[] = resourceTypeColumn?.filterValue ?? [];
-  const setResourceTypes = (value: string[]) => resourceTypeColumn?.setFilter(value.length ? value : undefined);
-  const removeResourceType = (value: string) => setResourceTypes(appliedResourceTypes.filter((item) => item !== value));
+  const appliedScopeTypes: string[] = scopeTypeColumn?.filterValue ?? [];
+  const setScopeTypes = (value: string[]) => scopeTypeColumn?.setFilter(value.length ? value : undefined);
+  const removeScopeType = (value: string) => setScopeTypes(appliedScopeTypes.filter((item) => item !== value));
 
   return (
     <div className="authz-table-control-bar pgn__data-table-status-bar">
@@ -55,10 +56,10 @@ const RolesTableControlBar = ({ scopeTypes }: RolesTableControlBarProps) => {
           placeholder={formatMessage(messages['authz.roles.table.search.placeholder'])}
         />
         <MultipleChoiceFilter
-          filterButtonText={formatMessage(messages['authz.roles.table.column.resource.type.title'])}
-          filterChoices={resourceTypeChoices}
-          filterValue={appliedResourceTypes}
-          setFilter={setResourceTypes}
+          filterButtonText={formatMessage(messages['authz.roles.table.column.scope.type.title'])}
+          filterChoices={scopeTypeChoices}
+          filterValue={appliedScopeTypes}
+          setFilter={setScopeTypes}
         />
         {/* The results load from the server after a search, filter, sort or page change, so the
             count is a status: screen readers announce it when the new results arrive. Only this
@@ -68,22 +69,22 @@ const RolesTableControlBar = ({ scopeTypes }: RolesTableControlBarProps) => {
         </span>
       </Stack>
 
-      {appliedResourceTypes.length > 0 && (
+      {appliedScopeTypes.length > 0 && (
         <Stack gap={1} direction="horizontal" className="flex-wrap mb-2">
           <span>{formatMessage(componentMessages['authz.table.controlbar.filterby.label'])}</span>
-          {appliedResourceTypes.map((value) => (
+          {appliedScopeTypes.map((value) => (
             <Chip
               key={value}
-              iconBefore={RESOURCE_TYPE_DISPLAY[value]?.icon}
+              iconBefore={SCOPE_TYPE_DISPLAY[value]?.icon}
               iconAfter={Close}
-              iconAfterAlt={formatMessage(messages['authz.roles.table.filter.remove.alt'], { filter: getResourceTypeName(value) })}
-              onIconAfterClick={() => removeResourceType(value)}
+              iconAfterAlt={formatMessage(messages['authz.roles.table.filter.remove.alt'], { filter: getScopeTypeName(value) })}
+              onIconAfterClick={() => removeScopeType(value)}
             >
-              {getResourceTypeName(value)}
+              {getScopeTypeName(value)}
             </Chip>
           ))}
-          {appliedResourceTypes.length > 1 && (
-            <Button className="py-0" variant="link" onClick={() => setResourceTypes([])}>
+          {appliedScopeTypes.length > 1 && (
+            <Button className="py-0" variant="link" onClick={() => setScopeTypes([])}>
               {formatMessage(componentMessages['authz.table.controlbar.clearFilters'])}
             </Button>
           )}

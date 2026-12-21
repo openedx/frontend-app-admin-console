@@ -4,13 +4,13 @@ import ScopeSummary from './ScopeSummary';
 
 describe('ScopeSummary', () => {
   describe('accessible name', () => {
-    it('names the resource type, the scope and its organization for a single course', () => {
+    it('names the scope type, the scope and its organization for a single course', () => {
       renderWrapper(<ScopeSummary scope="course-v1:Demo+SF101+2026" scopeDisplayName="Science Fundamentals" org="Demo" />);
 
       expect(screen.getByRole('group', { name: 'Course Science Fundamentals in the organization Demo' })).toBeInTheDocument();
     });
 
-    it('names the resource type, the scope and its organization for a single library', () => {
+    it('names the scope type, the scope and its organization for a single library', () => {
       renderWrapper(<ScopeSummary scope="lib:Demo:CSPROB" scopeDisplayName="Computer Science Problems" org="Demo" />);
 
       expect(screen.getByRole('group', { name: 'Library Computer Science Problems in the organization Demo' })).toBeInTheDocument();

@@ -5,10 +5,9 @@ import { useViewTeamPermissions } from '@src/authz-module/hooks/useViewTeamPermi
 import { useCourseAuthoringFlag } from '@src/authz-module/hooks/useCourseAuthoringFlag';
 import { useScopes } from '@src/authz-module/data/hooks';
 import { DEFAULT_FILTER_PAGE_SIZE, getScopeType, SCOPE_TYPES } from '@src/authz-module/constants';
-import { getScopeResourceIcon } from '@src/authz-module/utils';
+import { SCOPE_TYPE_DISPLAY } from '@src/authz-module/catalog';
 import { MultipleChoiceFilterProps } from './types';
 import MultipleChoiceFilter from './MultipleChoiceFilter';
-import messages from '@src/authz-module/components/messages';
 
 type ScopesFilterProps = Omit<MultipleChoiceFilterProps, 'filterChoices' | 'isSearchable' | 'onSearchChange'> & {
   scopeTypes?: string[];
@@ -45,15 +44,15 @@ const ScopesFilter = ({
     .filter((scope) => getScopeType(scope.externalKey) === SCOPE_TYPES.LIBRARY || isCourseEnabled(scope.externalKey))
     .filter((scope) => !scopeTypes || scopeTypes.includes(getScopeType(scope.externalKey)))
     .map((scope) => {
-      const groupName = getScopeType(scope.externalKey) === SCOPE_TYPES.LIBRARY
-        ? formatMessage(messages['authz.team.members.table.group.libraries'])
-        : formatMessage(messages['authz.team.members.table.group.courses']);
+      const scopeType = getScopeType(scope.externalKey);
+      const display = SCOPE_TYPE_DISPLAY[scopeType];
+      const groupName = display ? formatMessage(display.label) : scopeType;
       return {
         displayName: scope.displayName,
         value: scope.externalKey,
         description: scope.org?.shortName,
         groupName,
-        groupIcon: getScopeResourceIcon(scope.externalKey),
+        groupIcon: display?.icon,
       };
     }), [scopesData?.pages, formatMessage, isCourseEnabled, scopeTypes]);
 

@@ -401,7 +401,7 @@ describe('RoleDetailPage', () => {
     expect(screen.getByRole('button', { name: /Duplicate/ })).toBeInTheDocument();
   });
 
-  it('shows the resource type and last update of a custom role', () => {
+  it('shows the scope type and last update of a custom role', () => {
     const updatedAt = '2024-03-15T10:30:00Z';
     mockCatalogWithRoles({ ...mockRole, scopeTypes: ['lib'], updatedAt });
     renderRoleDetail();
@@ -415,7 +415,7 @@ describe('RoleDetailPage', () => {
     expect(screen.getByText(/Last updated:/)).toHaveTextContent('Last updated: -');
   });
 
-  it('does not show the resource type or last update of a built-in role', () => {
+  it('does not show the scope type or last update of a built-in role', () => {
     mockCatalogWithRoles({
       ...mockRole, definitionKind: 'static', scopeTypes: ['lib'], updatedAt: '2024-03-15T10:30:00Z',
     });

@@ -125,7 +125,7 @@ export const CreateCustomRoleWizard = ({ onClose, initialSourceRole, onCreated }
   const scopeCatalogs = scopeTypes
     .map(getScopeCatalog)
     .filter((scopeCatalog): scopeCatalog is ScopeCatalog => scopeCatalog !== undefined);
-  // The resource type field shows the first resource type until another is picked, so it counts as picked.
+  // The scope type field shows the first scope type until another is picked, so it counts as picked.
   const effectiveDraft = draft.scopeType ? draft : { ...draft, scopeType: scopeTypes[0] ?? '' };
   const seed = getCustomRoleSeed(effectiveDraft, getRole);
   const isNameTaken = takenName !== null && isSameRoleName(draft.name, takenName);
@@ -151,7 +151,7 @@ export const CreateCustomRoleWizard = ({ onClose, initialSourceRole, onCreated }
   } else if (isLoading) {
     nextBlocker = NEXT_BLOCKERS.CATALOG_LOADING;
   } else if (isError || !scopeTypes.length) {
-    // A catalog that loaded with no resource types leaves nothing to pick, so it reads as a failure too.
+    // A catalog that loaded with no scope types leaves nothing to pick, so it reads as a failure too.
     nextBlocker = NEXT_BLOCKERS.CATALOG_ERROR;
   } else if (isNameTaken) {
     nextBlocker = NEXT_BLOCKERS.NAME_TAKEN;

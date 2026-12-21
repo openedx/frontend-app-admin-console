@@ -57,7 +57,7 @@ describe('usePermissionSelection', () => {
     expect(result.current.effective.has('edit')).toBe(true);
   });
 
-  it('restarts when the reset key changes with the resource type', () => {
+  it('restarts when the reset key changes with the scope type', () => {
     const { result, rerender } = render({ permissionIds: [], resetKey: 'course-v1|' });
     act(() => result.current.toggle('manage_team'));
     rerender({ permissionIds: [], resetKey: 'lib|' });

@@ -15,7 +15,7 @@ export interface RolesTableState {
 // What the table chose, before it is combined with the scope types the user can view.
 interface TableSettings {
   search: string | null;
-  resourceTypes: string;
+  scopeTypes: string;
   sortBy: RolesSortBy | null;
   order: RolesSortOrder | null;
   pageIndex: number;
@@ -24,7 +24,7 @@ interface TableSettings {
 
 const INITIAL_SETTINGS: TableSettings = {
   search: null,
-  resourceTypes: '',
+  scopeTypes: '',
   sortBy: null,
   order: null,
   pageIndex: 0,
@@ -37,13 +37,13 @@ const getFilterValue = (state: RolesTableState, columnId: string) => (
 
 const toTableSettings = (state: RolesTableState): TableSettings => {
   const search = getFilterValue(state, ROLES_TABLE_COLUMNS.NAME);
-  const resourceTypes = getFilterValue(state, ROLES_TABLE_COLUMNS.RESOURCE_TYPE);
+  const scopeTypes = getFilterValue(state, ROLES_TABLE_COLUMNS.SCOPE_TYPE);
   const [sort] = state.sortBy ?? [];
   const sortBy = (sort && ROLES_SORT_BY[sort.id]) ?? null;
 
   return {
     search: typeof search === 'string' ? search.trim() || null : null,
-    resourceTypes: Array.isArray(resourceTypes) ? resourceTypes.toSorted().join(',') : '',
+    scopeTypes: Array.isArray(scopeTypes) ? scopeTypes.toSorted().join(',') : '',
     sortBy,
     order: sortBy ? (sort.desc ? 'desc' : 'asc') : null,
     pageIndex: state.pageIndex ?? 0,
@@ -54,10 +54,10 @@ const toTableSettings = (state: RolesTableState): TableSettings => {
 /**
  * Turns the roles table's state into the parameters of `useCatalogRoles`, following
  * `useQuerySettings` (the team tables' counterpart) with the roles endpoint's names:
- * the role column's filter becomes `search`, the resource type filter becomes `scopeTypes`,
+ * the role column's filter becomes `search`, the scope type filter becomes `scopeTypes`,
  * and the sorted column maps to its `sort_by` through `ROLES_SORT_BY`.
  *
- * Any change to the search, the resource types or the sort goes back to the first page, since
+ * Any change to the search, the scope types or the sort goes back to the first page, since
  * the page the user was on may no longer exist. A table state that changes nothing keeps the
  * same settings object, so the query isn't fetched again.
  *
@@ -71,7 +71,7 @@ export const useRolesQuerySettings = (viewableScopeTypes: string[]) => {
     setSettings((prev) => {
       const next = toTableSettings(state);
       const isNewResult = next.search !== prev.search
-        || next.resourceTypes !== prev.resourceTypes
+        || next.scopeTypes !== prev.scopeTypes
         || next.sortBy !== prev.sortBy
         || next.order !== prev.order;
       const pageIndex = isNewResult ? 0 : next.pageIndex;
@@ -88,7 +88,7 @@ export const useRolesQuerySettings = (viewableScopeTypes: string[]) => {
 
   const querySettings: RolesQueryParams = useMemo(() => {
     const viewable = viewableKey ? viewableKey.split(',') : [];
-    const chosen = settings.resourceTypes ? settings.resourceTypes.split(',') : [];
+    const chosen = settings.scopeTypes ? settings.scopeTypes.split(',') : [];
     const chosenViewable = viewable.filter((scopeType) => chosen.includes(scopeType));
     return {
       scopeTypes: chosenViewable.length > 0 ? chosenViewable : viewable,

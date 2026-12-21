@@ -32,7 +32,7 @@ export interface RolesQueryParams {
   pageSize: number;
 }
 
-/** A custom role to create: its name, its description, its one resource type and the permissions it grants. */
+/** A custom role to create: its name, its description, its one scope type and the permissions it grants. */
 export interface CreateCustomRoleRequest {
   displayName: string;
   description?: string;
@@ -44,7 +44,7 @@ export interface CreateCustomRoleRequest {
  * Creates a custom role through the roles endpoint (openedx-authz ADR 0036) and returns it in the
  * format of a roles list item, so it can join the catalog as is.
  *
- * The endpoint takes the resource type as a one-item list, which leaves room for roles that span
+ * The endpoint takes the scope type as a one-item list, which leaves room for roles that span
  * several. A taken name rejects with status 409 and any other invalid role with 400; the caller
  * reads the status with `getHttpErrorStatus`.
  */
